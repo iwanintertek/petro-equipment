@@ -1,0 +1,501 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseCalibrationSpreadsheet, serializeCalibrationSpreadsheet } from './lib/csvParser.mjs';
+import {
+  addYearsToIso,
+  parseFrequencyYears,
+  inferInitialCondition,
+  inferInitialTags
+} from './lib/statusEngine.mjs';
+import { seedDatabase, getDataDir } from './lib/seed.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.join(__dirname, 'public');
+const dataDir = getDataDir();
+const uploadsDir = path.join(dataDir, 'uploads');
+const dbPath = path.join(dataDir, 'calibration-db.json');
+const PORT = Number(process.env.PORT) || 3456;
+const HOST = process.env.HOST || '0.0.0.0';
+
+const ALLOWED_UPLOAD_CATEGORIES = new Set(['photo', 'certificate', 'pm']);
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.pdf': 'application/pdf',
+  '.csv': 'text/csv; charset=utf-8',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.xls': 'application/vnd.ms-excel',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+};
+
+for (const cat of ALLOWED_UPLOAD_CATEGORIES) {
+  fs.mkdirSync(path.join(uploadsDir, cat), { recursive: true });
+}
+
+function normalizeEquipmentRecord(item) {
+  const out = { ...item };
+  if (!out.condition) out.condition = inferInitialCondition(out);
+  if (!Array.isArray(out.tags)) {
+    out.tags = typeof out.tags === 'string'
+      ? out.tags.split(/[,|]+/).map(t => t.trim()).filter(Boolean)
+      : inferInitialTags(out);
+  }
+  if (!out.scanCode) out.scanCode = out.internalNo || out.id;
+  if (out.photoUrl === undefined) out.photoUrl = '';
+  if (out.certificateFileUrl === undefined) out.certificateFileUrl = '';
+  if (!Array.isArray(out.pmFiles)) out.pmFiles = [];
+  return out;
+}
+
+function ensureDb() {
+  if (!fs.existsSync(dbPath)) {
+    return seedDatabase();
+  }
+  const db = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
+  let migrated = false;
+  db.equipment = (db.equipment || []).map((eq) => {
+    if (eq.condition === undefined || !Array.isArray(eq.tags) || !Array.isArray(eq.pmFiles) || !eq.scanCode) {
+      migrated = true;
+      return normalizeEquipmentRecord(eq);
+    }
+    return eq;
+  });
+  if (migrated) saveDb(db);
+  return db;
+}
+
+function saveDb(db) {
+  fs.writeFileSync(dbPath, JSON.stringify(db, null, 2), 'utf8');
+}
+
+function sendJson(res, status, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  });
+  res.end(body);
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > 10 * 1024 * 1024) {
+        reject(new Error('Payload terlalu besar (maks 10MB).'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error('Format JSON tidak valid.'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function readBinaryBody(req, maxBytes = 15 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error('Ukuran file terlalu besar (maks 15MB).'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+function nextEquipmentId(equipment) {
+  let maxNum = 0;
+  for (const item of equipment) {
+    const m = String(item.id || '').match(/^EQ-(\d+)$/);
+    if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+  }
+  return `EQ-${String(maxNum + 1).padStart(4, '0')}`;
+}
+
+function sanitizeEquipmentInput(body, existing = {}) {
+  const strFields = [
+    'itemName', 'brand', 'serialNo', 'internalNo', 'analisis',
+    'range', 'calibrationPoint', 'position', 'costcode',
+    'frekuensiKalibrasi', 'lastCalibrationDate', 'plannedCalibrationDate',
+    'vendor', 'noCertificate', 'pilihanVendor', 'statusCalibrate',
+    'condition', 'photoUrl', 'certificateFileUrl', 'scanCode', 'notes'
+  ];
+  const out = { ...existing };
+  for (const key of strFields) {
+    if (body[key] !== undefined) {
+      out[key] = String(body[key] ?? '').trim();
+    } else if (out[key] === undefined) {
+      out[key] = '';
+    }
+  }
+  if (body.tags !== undefined) {
+    if (Array.isArray(body.tags)) {
+      out.tags = body.tags.map(t => String(t).trim()).filter(Boolean);
+    } else {
+      out.tags = String(body.tags || '')
+        .split(/[,|]+/)
+        .map(t => t.trim())
+        .filter(Boolean);
+    }
+  } else if (!Array.isArray(out.tags)) {
+    out.tags = [];
+  }
+  if (body.pmFiles !== undefined && Array.isArray(body.pmFiles)) {
+    out.pmFiles = body.pmFiles;
+  } else if (!Array.isArray(out.pmFiles)) {
+    out.pmFiles = [];
+  }
+  if (!out.condition) out.condition = 'Baik';
+  return out;
+}
+
+function getLanAddresses() {
+  const nets = os.networkInterfaces();
+  const addrs = [];
+  for (const list of Object.values(nets)) {
+    for (const net of list || []) {
+      if (net.family === 'IPv4' && !net.internal) {
+        addrs.push(net.address);
+      }
+    }
+  }
+  return addrs;
+}
+
+function lookupEquipmentByCode(equipment, rawCode) {
+  const q = String(rawCode || '').trim().toLowerCase();
+  if (!q) return [];
+  const exact = equipment.filter((eq) =>
+    (eq.id || '').toLowerCase() === q ||
+    (eq.scanCode || '').toLowerCase() === q ||
+    (eq.internalNo || '').toLowerCase() === q ||
+    (eq.serialNo || '').toLowerCase() === q
+  );
+  if (exact.length > 0) return exact;
+  return equipment.filter((eq) =>
+    (eq.id || '').toLowerCase().includes(q) ||
+    (eq.scanCode || '').toLowerCase().includes(q) ||
+    (eq.internalNo || '').toLowerCase().includes(q) ||
+    (eq.serialNo || '').toLowerCase().includes(q) ||
+    (eq.itemName || '').toLowerCase().includes(q)
+  ).slice(0, 20);
+}
+
+const server = http.createServer(async (req, res) => {
+  const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const pathname = urlObj.pathname;
+
+  try {
+    if (pathname === '/health' && req.method === 'GET') {
+      return sendJson(res, 200, { ok: true, service: 'petro-equipment' });
+    }
+
+    if (pathname === '/api/data' && req.method === 'GET') {
+      const db = ensureDb();
+      return sendJson(res, 200, db);
+    }
+
+    if (pathname === '/api/server-info' && req.method === 'GET') {
+      return sendJson(res, 200, {
+        port: PORT,
+        lanAddresses: getLanAddresses()
+      });
+    }
+
+    if (pathname === '/api/lookup' && req.method === 'GET') {
+      const code = urlObj.searchParams.get('code') || '';
+      const db = ensureDb();
+      const matches = lookupEquipmentByCode(db.equipment, code);
+      return sendJson(res, 200, { code, matches });
+    }
+
+    if (pathname === '/api/upload' && req.method === 'POST') {
+      const category = urlObj.searchParams.get('category') || 'pm';
+      if (!ALLOWED_UPLOAD_CATEGORIES.has(category)) {
+        return sendJson(res, 400, { error: 'Kategori upload tidak valid.' });
+      }
+      const rawName = urlObj.searchParams.get('filename') || 'file.bin';
+      const safeBase = path.basename(rawName).replace(/[^a-zA-Z0-9._-]/g, '_');
+      const uniqueName = `${Date.now()}-${safeBase}`;
+      const buf = await readBinaryBody(req);
+      if (buf.length === 0) {
+        return sendJson(res, 400, { error: 'File kosong.' });
+      }
+      const destPath = path.join(uploadsDir, category, uniqueName);
+      fs.writeFileSync(destPath, buf);
+      return sendJson(res, 201, {
+        category,
+        filename: safeBase,
+        storedName: uniqueName,
+        size: buf.length,
+        url: `/uploads/${category}/${encodeURIComponent(uniqueName)}`
+      });
+    }
+
+    if (pathname === '/api/equipment' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      if (!body.itemName || !String(body.itemName).trim()) {
+        return sendJson(res, 400, { error: 'Nama item (Item Name) wajib diisi.' });
+      }
+      const db = ensureDb();
+      const newEq = sanitizeEquipmentInput(body);
+      newEq.id = nextEquipmentId(db.equipment);
+      if (!newEq.scanCode) newEq.scanCode = newEq.internalNo || newEq.id;
+      db.equipment.unshift(newEq);
+      saveDb(db);
+      return sendJson(res, 201, { item: newEq });
+    }
+
+    const eqMatch = pathname.match(/^\/api\/equipment\/([^/]+)$/);
+    if (eqMatch && req.method === 'PUT') {
+      const id = decodeURIComponent(eqMatch[1]);
+      const body = await readJsonBody(req);
+      const db = ensureDb();
+      const idx = db.equipment.findIndex(e => e.id === id);
+      if (idx === -1) return sendJson(res, 404, { error: 'Instrumen tidak ditemukan.' });
+      if (body.itemName !== undefined && !String(body.itemName).trim()) {
+        return sendJson(res, 400, { error: 'Nama item (Item Name) wajib diisi.' });
+      }
+      const updated = sanitizeEquipmentInput(body, db.equipment[idx]);
+      if (!updated.scanCode) updated.scanCode = updated.internalNo || updated.id;
+      db.equipment[idx] = updated;
+      saveDb(db);
+      return sendJson(res, 200, { item: db.equipment[idx] });
+    }
+
+    if (eqMatch && req.method === 'DELETE') {
+      const id = decodeURIComponent(eqMatch[1]);
+      const db = ensureDb();
+      const idx = db.equipment.findIndex(e => e.id === id);
+      if (idx === -1) return sendJson(res, 404, { error: 'Instrumen tidak ditemukan.' });
+      const [removed] = db.equipment.splice(idx, 1);
+      saveDb(db);
+      return sendJson(res, 200, { removed });
+    }
+
+    const calMatch = pathname.match(/^\/api\/equipment\/([^/]+)\/calibrate$/);
+    if (calMatch && req.method === 'POST') {
+      const id = decodeURIComponent(calMatch[1]);
+      const body = await readJsonBody(req);
+      const db = ensureDb();
+      const idx = db.equipment.findIndex(e => e.id === id);
+      if (idx === -1) return sendJson(res, 404, { error: 'Instrumen tidak ditemukan.' });
+
+      const item = db.equipment[idx];
+      const calDate = String(body.calibrationDate || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(calDate)) {
+        return sendJson(res, 400, { error: 'Tanggal kalibrasi harus berformat YYYY-MM-DD.' });
+      }
+
+      let plannedNext = String(body.plannedNextDate || '').trim();
+      if (!plannedNext) {
+        const years = parseFrequencyYears(item.frekuensiKalibrasi);
+        if (years === 'lifetime') plannedNext = 'Lifetime';
+        else if (typeof years === 'number') plannedNext = addYearsToIso(calDate, years);
+      }
+
+      const vendorUsed = String(body.vendor || item.pilihanVendor || item.vendor || '').trim();
+      const certNo = String(body.noCertificate || '').trim();
+      const certUrl = String(body.certificateFileUrl || '').trim();
+      const result = String(body.result || 'OK').trim();
+      const notes = String(body.notes || '').trim();
+
+      item.lastCalibrationDate = calDate;
+      if (plannedNext) item.plannedCalibrationDate = plannedNext;
+      if (vendorUsed) item.vendor = vendorUsed;
+      if (certNo) item.noCertificate = certNo;
+      if (certUrl) item.certificateFileUrl = certUrl;
+      item.statusCalibrate = result === 'Not Ok' ? 'Needs Calibrate' : '';
+
+      const histEntry = {
+        id: `HIST-${id}-${Date.now()}`,
+        equipmentId: id,
+        itemName: item.itemName,
+        internalNo: item.internalNo,
+        calibrationDate: calDate,
+        plannedNextDate: item.plannedCalibrationDate,
+        vendor: vendorUsed || '-',
+        noCertificate: certNo || '-',
+        certificateFileUrl: certUrl || '',
+        result,
+        notes
+      };
+      db.history.unshift(histEntry);
+      saveDb(db);
+
+      return sendJson(res, 200, { item, historyEntry: histEntry });
+    }
+
+    // Preventive Maintenance attachments
+    const pmAddMatch = pathname.match(/^\/api\/equipment\/([^/]+)\/pm$/);
+    if (pmAddMatch && req.method === 'POST') {
+      const id = decodeURIComponent(pmAddMatch[1]);
+      const body = await readJsonBody(req);
+      const db = ensureDb();
+      const idx = db.equipment.findIndex(e => e.id === id);
+      if (idx === -1) return sendJson(res, 404, { error: 'Instrumen tidak ditemukan.' });
+      if (!body.url || !body.filename) {
+        return sendJson(res, 400, { error: 'File PM wajib diunggah.' });
+      }
+      const pmEntry = {
+        id: `PM-${Date.now()}`,
+        title: String(body.title || body.filename).trim(),
+        date: String(body.date || new Date().toISOString().slice(0, 10)).trim(),
+        filename: String(body.filename).trim(),
+        url: String(body.url).trim(),
+        size: Number(body.size || 0),
+        notes: String(body.notes || '').trim()
+      };
+      if (!Array.isArray(db.equipment[idx].pmFiles)) db.equipment[idx].pmFiles = [];
+      db.equipment[idx].pmFiles.unshift(pmEntry);
+      saveDb(db);
+      return sendJson(res, 201, { item: db.equipment[idx], pmEntry });
+    }
+
+    const pmDelMatch = pathname.match(/^\/api\/equipment\/([^/]+)\/pm\/([^/]+)$/);
+    if (pmDelMatch && req.method === 'DELETE') {
+      const id = decodeURIComponent(pmDelMatch[1]);
+      const pmId = decodeURIComponent(pmDelMatch[2]);
+      const db = ensureDb();
+      const idx = db.equipment.findIndex(e => e.id === id);
+      if (idx === -1) return sendJson(res, 404, { error: 'Instrumen tidak ditemukan.' });
+      db.equipment[idx].pmFiles = (db.equipment[idx].pmFiles || []).filter(p => p.id !== pmId);
+      saveDb(db);
+      return sendJson(res, 200, { item: db.equipment[idx] });
+    }
+
+    if (pathname === '/api/meta' && req.method === 'PUT') {
+      const body = await readJsonBody(req);
+      const db = ensureDb();
+      db.meta = { ...db.meta, ...body };
+      saveDb(db);
+      return sendJson(res, 200, { meta: db.meta });
+    }
+
+    if (pathname === '/api/import-csv' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const csvText = String(body.csvText || '');
+      const mode = body.mode === 'append' ? 'append' : 'replace';
+      if (!csvText.trim()) return sendJson(res, 400, { error: 'Konten CSV kosong.' });
+      const parsed = parseCalibrationSpreadsheet(csvText);
+      const db = ensureDb();
+
+      if (mode === 'replace') {
+        saveDb(parsed);
+        return sendJson(res, 200, { importedCount: parsed.equipment.length, db: parsed });
+      } else {
+        let nextNum = 1;
+        for (const item of db.equipment) {
+          const m = String(item.id || '').match(/^EQ-(\d+)$/);
+          if (m) nextNum = Math.max(nextNum, parseInt(m[1], 10) + 1);
+        }
+        const added = parsed.equipment.map((item) => {
+          const newId = `EQ-${String(nextNum++).padStart(4, '0')}`;
+          return { ...item, id: newId, scanCode: item.internalNo || newId };
+        });
+        db.equipment.push(...added);
+        saveDb(db);
+        return sendJson(res, 200, { importedCount: added.length, db });
+      }
+    }
+
+    if (pathname === '/api/export-csv' && req.method === 'GET') {
+      const db = ensureDb();
+      const csvOut = serializeCalibrationSpreadsheet(db);
+      res.writeHead(200, {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="calibration-schedule-petrolab.csv"'
+      });
+      return res.end(csvOut);
+    }
+
+    if (pathname === '/api/reset' && req.method === 'POST') {
+      const db = seedDatabase();
+      return sendJson(res, 200, db);
+    }
+
+    // Shared ES modules
+    if (pathname === '/statusEngine.mjs' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return fs.createReadStream(path.join(__dirname, 'lib', 'statusEngine.mjs')).pipe(res);
+    }
+    if (pathname === '/qrCode.mjs' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return fs.createReadStream(path.join(__dirname, 'lib', 'qrCode.mjs')).pipe(res);
+    }
+
+    // Serve uploaded files
+    const uploadMatch = pathname.match(/^\/uploads\/(photo|certificate|pm)\/([^/]+)$/);
+    if (uploadMatch && req.method === 'GET') {
+      const cat = uploadMatch[1];
+      const fname = path.basename(decodeURIComponent(uploadMatch[2]));
+      const filePath = path.join(uploadsDir, cat, fname);
+      if (!filePath.startsWith(path.join(uploadsDir, cat)) || !fs.existsSync(filePath)) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('File Not Found');
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      res.writeHead(200, {
+        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        'Content-Disposition': `inline; filename="${fname}"`
+      });
+      return fs.createReadStream(filePath).pipe(res);
+    }
+
+    // Static files
+    const reqPath = pathname === '/' ? '/index.html' : pathname;
+    const safePath = path.normalize(reqPath).replace(/^(\.\.(\/|\\|$))+/, '');
+    const filePath = path.join(publicDir, safePath);
+
+    if (!filePath.startsWith(publicDir) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Not Found');
+    }
+
+    const ext = path.extname(filePath).toLowerCase();
+    res.writeHead(200, {
+      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+      'Cache-Control': 'no-cache'
+    });
+    fs.createReadStream(filePath).pipe(res);
+  } catch (err) {
+    console.error(err);
+    sendJson(res, 500, { error: err.message || 'Internal Server Error' });
+  }
+});
+
+ensureDb();
+server.listen(PORT, HOST, () => {
+  console.log(`Petro Equipment server running at http://127.0.0.1:${PORT}`);
+});

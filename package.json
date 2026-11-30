@@ -1,0 +1,11 @@
+{
+  "name": "petrolab-calibration",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Aplikasi Manajemen Kalibrasi Instrumen Laboratorium Petroleum",
+  "scripts": {
+    "start": "node server.mjs",
+    "seed": "node lib/seed.mjs"
+  }
+}

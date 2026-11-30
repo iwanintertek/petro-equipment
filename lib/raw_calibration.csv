@@ -1,0 +1,311 @@
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,
+LIST & SCHEDULE CALIBRATION INSTRUMENT PETROLEUM LABORATORY,,,,,,,,,,,,,,,
+LIST OF EQUIPMENT,,,,,,,,,,Schedule,,,,,
+,,,,,,,,,,2026,,,,,2026-12-31
+Item Name,Brand,Type/Serial No,Internal No.,Analisis,Range,Calibration Point,Position (Status),Costcode,Frekuensi Kalibrasi,Last Calibration Date ,Planned Calibration Date, Vendor,No Certificate,Pilihan Vendor,Status Calibrate
+Balance,Mettler Toledo,ABS 204-S/1128443491,,Gravimetri,0 - 100 g,0.1 ; 0.5 ; 1 ; 2 ; 5 ; 10 ; 20 ; 50 ; 100 ; 150 ; 200 (gram),PVT,106,1 Tahun,2025-09-25,2026-09-25,,Timbangan Analitik (1128443491) - EKI 251118 A.pdf,PT. Eldepe,Needs Calibrate (Outdate)
+Balance,Ohaus,PAJ1003/B447287330,,Gravimetri,0 - 100 g,0.1 ; 0.5 ; 1 ; 2 ; 5 ; 10 ; 20 ; 50 ; 100 ; 150 ; 200 (gram),Geoscience,108,1 Tahun,2025-09-25,2026-09-25,,Analytical Balance (B447287330) - EKI - 251118 B.pdf,PT. Eldepe,Needs Calibrate (Outdate)
+Balance,Kern,ABS 220-4/ WB1210175/ INT/PET/CHE.04C,,Gravimetri,0 - 100 g,0.1 ; 0.5 ; 1 ; 2 ; 5 ; 10 ; 20 ; 50 ; 100 ; 150 ; 200 (gram),PETCHEM,107,1 Tahun,2025-09-25,2026-09-25,,Analytical Balance (WB-1210175) - EKI - 251118 C.pdf,PT. Eldepe,Needs Calibrate (Outdate)
+Balance ,AND ,"GF-3000, 14679733/INT/PET/CHE.04A",,Gravimetri,300 - 3000 g,"300, 350, 400, 500, 750,  1000, 1500, 2000, 2500, 3000g",PETCHEM,107,1 Tahun,2025-09-25,2026-09-25,,Timbangan Digital (14679733) - EKI - 251118 D Rev.1.pdf,PT. Eldepe,Needs Calibrate (Outdate)
+Balance ,Sartorius,PN.C.056/ 0043603511,,Gravimetri,0 - 220 g,0.1 ; 0.5 ; 1 ; 5 ; 10 ; 20 ; 50 ; 100 ; 150 ; 200 (gram),PETCHEM,107,1 Tahun,2026-03-31,2027-03-31,,BALANCE_SARTORIUS_0043603511_31MAR2026_EKI - 260380 A.pdf,PT. Eldepe,
+Balon Glass,N/A,N/A CI,,-,1000 mL,1000 mL,PVT,106,Lifetime,2022-11-11,Lifetime,,,PT. Syscal,
+Balon Glass,Iwaki,N/A/AA2,,-,100 mL,100 mL,PVT,106,Lifetime,2022-11-11,Lifetime,,,PT. Syscal,
+Balon Flask Glassware,Pyrex Iwaki,N/A/N/A,,-,100 mL,100 mL,PVT,106,Lifetime,2020-03-11,Lifetime,,,PT. Syscal,
+Balon Flask Glassware,Iwaki Pyrex,TW32/N/A,,-,200 mL,200 mL,PVT,106,Lifetime,2020-03-11,Lifetime,,,PT. Syscal,
+Balon Flask Glassware,Iwaki,N/A / N/A,,-,400 mL,400 mL,PVT,106,Lifetime,2020-03-11,Lifetime,,,PT. Syscal,
+Balon Flask Glassware,Iwaki,N/A / N/A,,-,1000 mL,1000 mL,PVT,106,Lifetime,2020-03-11,Lifetime,,,PT. Syscal,
+Balon Flask Glassware,Iwaki,N/A / N/A,,-,2000 mL,2000 mL,PVT,106,Lifetime,2020-03-11,Lifetime,,,PT. Syscal,
+Barometer Manual,,(INT/PET/CHE.BARO-01),,Enviromental Control,970-1050 hPa,1000 hPa,PETCHEM,107,1 Tahun,2025-08-20,2026-08-20,,Barometer Manual - 25.05715A (Not Ok).pdf,Balai kalibrasi,Needs Calibrate (Outdate)
+Bomb Calorimeter,Paar 6400,80430,,Calorific Value,,Benzoic Acid,PETCHEM,107,2 Tahun,2025-04-10,2027-04-10,,Bomb Kalorimeter (Benzoic Acid).pdf,PT. Thermalindo,
+Buret,Iwaki,Class A/ N/A,,-,5-25 mL,5;10;15;20;25 mL,PETCHEM,107,Lifetime,2025-07-09,Lifetime,,Buret 25 mL - EKI-250816 A.pdf,PT. Eldepe,
+Buret,Iwaki,Class A/ N/A,,-,5-25 mL,5;10;15;20;25 mL,PETCHEM,107,Lifetime,2024-07-30,Lifetime,,,PT. Eldepe,
+Centrifuge (Temperature),Stanhope - Seta ,(INT/PET/CHE.15-2); 90000-3P; 1014077,,BSW,20-60°C,suhu (40 dan 60) deg C,PETCHEM,107,1 Tahun,2026-03-31,2027-03-31,,CENTRIFUGE (SUHU)_STANHOPE SETA_1014077_31MAR2026_EKI - 260380 C.pdf,PT. Eldepe,
+Centrifuge (rpm),Stanhope - Seta ,(INT/PET/CHE.15-2); 90000-3P; 1014077,,BSW,3000 RPM,RPM (1430; 1560; 1690; 1800),PETCHEM,107,1 Tahun,2026-03-31,2027-03-31,,CENTRIFUGE (RPM)_STANHOPE SETA_1014077_31MAR2026_EKI - 260380 B.pdf,PT. Eldepe,
+Centrifuge Tube,SETA,01,,BSW,0-100mL,"0.05, 0.10, 0.50, 1, 2, 5, 10,  25, 50, 100",PETCHEM,107,Lifetime,2024-06-13,Lifetime,,,PT. Arfindo Bersinar,
+Centrifuge Tube,SETA,02,,BSW,0-100mL,"15, 25, 50, 75, 100",PETCHEM,107,Lifetime,2024-06-13,Lifetime,,,PT. Arfindo Bersinar,
+Centrifuge Tube,SETA,03,,BSW,0-100mL,"0.05, 0.10, 0.50, 1, 2, 5, 10,  25, 50, 100",PETCHEM,107,Lifetime,2024-06-13,Lifetime,,,PT. Arfindo Bersinar,
+Centrifuge Tube,Schott,N/A,,BSW,0-100mL,"0.05, 0.30, 0.50, 1, 25, 50, 100",PVT,106,Lifetime,2024-04-15,Lifetime,,,PT. Eldepe,
+Centrifuge Tube,Schott,PVT 106,,BSW,0-100mL,"0.05, 0.30, 0.50, 1, 25, 50, 100",PVT,106,Lifetime,2024-04-15,Lifetime,,,PT. Eldepe,
+Centrifuge Tube,Kimax,N/A,,BSW,0-100mL,"0.2 , 0.5 , 1, 25, 50, 100",PETCHEM,107,Lifetime,2024-05-24,Lifetime,,,PT. Eldepe,
+Centrifuge Tube,SETA,ASTM,,BSW,0-100mL,"0.2 , 0.5 , 1, 25, 50, 100",PETCHEM,107,Lifetime,2024-05-24,Lifetime,,,PT. Eldepe,
+Coolingbath,SETA,94150-04; 1084136,,Could Point,-20-25°C,-20;0;18°C,PETCHEM,107,1 Tahun,2025-09-25,2026-09-25,,Cooling Bath SETA - EKI-251118 E.pdf,PT. Eldepe,Needs Calibrate (Outdate)
+Conductivity (Tidak dikalibrasi/diganti alat yang multimeter + pH),Ohaus,ST300C;C116589913,,Conductivity,500-2764 ,500; 1413; 2764 us,PETCHEM,107,1 Tahun,-,,,,PT. Eldepe,
+Cylinder,-,IUS-084,,,500 mL,165 bar|27.8 mL,PVT,106,5 Tahun,2023-04-04,2028-04-02,,,Lemigas,
+Cylinder,-,IUS-093,,-,500 mL,165 bar|31.4 mL,PVT,106,5 Tahun,2023-04-04,2028-04-02,,,Lemigas,
+Cylinder,-,A02575,,-,20 L,258 bar|250 mL,PVT,106,5 Tahun,2023-04-04,2028-04-02,,,Lemigas,
+Dew Point,Panametric,395011-A,,,0.1 - 50 lb/MMSCF,-110; -100; -90; -80; -70; -60; -50; -40; -30; -20; -10; 0; 10; 20 °C| FH Reading | -166; -148; -130; -112; -94; -76; -58; -40; -22; -4; 14; 32; 50; 68 | Pressure (PSIG) | Pressure (FP) ,PVT - Jadestone,106,2 tahun,2025-08-29,2027-08-29,,Dew Point 395011-A (Panametric) - Jadestone.pdf,PT. Karya Energi Indonesia,
+Dew Point,Panametric,1702113,,,,,PVT,106,2 tahun,2024-07-24,2026-07-24,,,PT. Karya Energi Indonesia,Needs Calibrate (Outdate)
+Dew Point (Suhu),Chandler Engineering,13-1210-C-S-2/20421,,ASTM D1142,-20-40°C,-20; -10; 0; 10; 20; 30; 35; 40 °C,PETCHEM,107,2 tahun,2025-07-10,2027-07-10,,2660406-002 Dew Point (Suhu)SN_102403354.pdf,PT. Syscal,
+Dew Point (Tekanan),ENFM,316SS/D02,,-,0-5000 Psi,0;1000;2000;3000;4000;5000 psi,PETCHEM,107,2 tahun,2025-07-10,2027-07-10,,2660406-001 Dew Point (Tekanan) SN_102403354.pdf,PT. Syscal,
+Dew Point (Suhu),Chandler Engineering,13-1200-CN-2 / 21003,,ASTM D1142,-20-40°C,-19.9;-9.9;0.2;9.9;19.9;29.9;34.9;39.9°C,PVT,106,2 tahun,2024-07-23,2026-07-23,,,PT. Syscal,Needs Calibrate (Outdate)
+Dew Point (Tekanan),ENFM,316SS/D02,,-,0-5000 Psi,0;1000;2000;3000;4000;5000 psi,PVT,106,2 tahun,2024-07-23,2026-07-23,,,PT. Syscal,Needs Calibrate (Outdate)
+DSC,DSC,DSC25; S.N DSC2-02861,,WAT; DSC,-,0 - 40 C,PETCHEM,107,1 Tahun,2025-04-30,2026-04-30,,,Internal by Standard,Needs Calibrate (Outdate)
+Flowmeter,Rota Yokogawa,01KB02725,-,Foaming,89-99 ml/min,6.9; 7.1; 7.3,PETCHEM,107,1 Tahun,2025-12-10,2026-12-10,,Flow Meter Foaming - 01KB02725.pdf,Fukuda Technology,Needs Calibrate
+Flowmeter,Tanaka,56056,,MCRT,150-600 ml/min,146.98 ; 643.63,PETCHEM,107,1 Tahun,2025-12-03,2026-12-03,,02. Flowmeter MCRT (56056) - ES.11289.25122619.pdf,PT. Envirotama,Needs Calibrate
+Foaming Bath,Petrotest DP,167110401,,Foaming,30 - 70 deg C,50; 93.5°c,OCM,110,2 Tahun,2024-04-04,2026-04-04,,,PT. Eldepe,Needs Calibrate (Outdate)
+Foaming Bath,Petrotest DP,167110402,,Foaming,31 - 70 deg C,32.4°c,OCM,110,2 Tahun,2024-04-04,2026-04-04,,,PT. Eldepe,Needs Calibrate (Outdate)
+FTIR,PerkinElmer,S/N.C120634,,FTIR,-,Polystirene Test,OCM,110,1 Tahun,2026-09-03,2027-09-03,,FTIR_C1120634.pdf,PT. Maja Bintang / PT. Perkindo,
+FTIR,PerkinElmer,S/N.C078S1609201,,FTIR,-,Polystirene Test,PETCHEM,107,1 Tahun,2026-04-09,2027-04-09,,FTIR_Spectrumtwo_OCM.pdf,PT. Maja Bintang / PT. Perkindo,
+Flash Point (Small Scale),Seta,Series 3/N/A,,Flash point,30-270 oC,"30,65,100,200,270°c",OCM,110,1 Tahun,2025-05-28,2026-05-28,,Flash Point SETA - SC.05.2560254-003.pdf,PT. Syscal,Needs Calibrate (Outdate)
+Flash Point PMCC,Normalab,NPM 131; SN  107272009,,Flash point,,By Manufactured,PETCHEM,107,1 Tahun,2025-01-30,2026-01-30,,Flash Point NPM 131 - PMCC.pdf,PT. Interlab,Needs Calibrate (Outdate)
+Furnace,Barnstead,F48010-33 / 1285080190461,,Gravimetri,300-900°C,775 & 900 deg C,PETCHEM,107,1 Tahun,2025-10-29,2026-10-29,,Furnace (1285080190461) - EKI - 251291 D.pdf,PT. Eldepe,Needs Calibrate (Outdate)
+Gas Chromatography (Liquid),Agilent,US11191010,,Gas Chromatography,,,PVT,106,1 Tahun,2026-03-08,2027-03-08,,GC_7890A (Liquid)_SN US11191010.pdf,PT. HASE,
+"Gas Chromatography 
+ (Gas)",Agilent,US11211026,,Gas Chromatography,,,PVT,106,1 Tahun,2026-03-09,2027-03-09,,GC_7890A (Gas)_SN US11211026.pdf,PT. HASE,
+Hotplate,Thermo Scientific,CIMAREC+; C3710723121659262,,Any,,160 deg C,Pihak Kalibrasi,107,1 Tahun,2025-04-30,2026-04-30,,Hotplate Thermo Scientific (107) - EKI-250475 A (Not Ok).pdf,PT. Eldepe,Needs Calibrate (Outdate)
+Hydrometer,Alla France,ASTM E100 82H; 243214,INT/PET/CHE/H.01,Specific Gravity,0.650-0.700,0.660; 0.670; 0.680; 0.690; 0.670 Sp.gr,PETCHEM,107,3 Tahun,2025-08-22,2028-08-21,,Hydrometer 0.650-0.700 (243214) - B08252255.pdf,PT. Caltesys,
+Hydrometer,Alla France,ASTM E100 82H; 243188,INT/PET/CHE/H.02,Specific Gravity,0.650-0.700,0.660; 0.670; 0.680; 0.690; 0.670 Sp.gr,PETCHEM,107,3 Tahun,2025-08-30,2028-08-29,,Hydrometer 0.650-0.700 (243168) - B08252957.pdf,PT. Caltesys,
+Hydrometer,Alla France,ASTM E100 82H; 234451,INT/PET/CHE/H.03,Specific Gravity,0.650-0.700,0.655;0.660;0.665;0.670;0.675;0.680;0.685;0.690;0.695;0.670 Sp.gr,PETCHEM,107,3 Tahun,2022-09-07,2025-09-06,,,PT. Caltesys,Needs Calibrate (Outdate)
+Hydrometer,LWS,-/16644392,INT/PET/CHE/H.04,Specific Gravity,0.700 - 0.750,0.7000;0.7280;0.7490 Sp.gr,PETCHEM,107,3 Tahun,2024-06-24,2027-06-24,,,PT. Caltesys,
+Hydrometer,Precision,-/1461,INT/PET/CHE/H.05,Specific Gravity,0.700 - 0.750,0.7100; 0.7200; 0.7300; 0.7400; 0.7500 Sp.gr,Office,107,3 Tahun,2025-08-25,2028-08-24,,Hydrometer 0.700 - 0.750 (1461) - B08252454.pdf,PT. Caltesys,
+Hydrometer,Boeca,3072302,INT/PET/CHE/H.06,Spesific Gravity,0.700-0.750,0.7000;0.7150;0.7300;0.0.7400;0.7500 Sp.gr,PETCHEM,107,3 Tahun,2024-11-14,2027-11-14,,,PT. Caltesys,
+Hydrometer,Alla France,341198,INT/PET/CHE/H.07,Spesific Gravity,0.700-0.750,0.700;0.710;0.720;0.730;0.740;0.750 Sp.gr,PETCHEM,107,3 Tahun,2024-06-20,2027-06-20,,,PT. Caltesys,
+Hydrometer,Alla France ,056216,,Density,0.700-0.750,0.7000 ; 0.7250 ; 0.7500,Office,107,3 Tahun,2025-12-11,2028-12-10,,Hydrometer 0.700-0.750 (056216) - B12250982.pdf,PT. Caltesys,
+Hydrometer,Fisher Brand,10144721,INT/PET/CHE/H.08,Specific Gravity,0.700 - 0.770,0.7015;0.7325;0.7685 Sp.gr,PETCHEM,107,3 Tahun,2024-06-24,2027-06-24,,,PT. Caltesys,
+Hydrometer,Chase - USA,-/309168,INT/PET/CHE/H.09,Specific Gravity,0.750 - 0.800,0.755; 0.765; 0.775; 0.785; 0.795 sp.gr,Office,107,3 Tahun,2025-08-01,2028-07-31,,Hydrometer 0.750-0.800 (309168) - S.25010504.pdf,PT. Eldepe,
+Hydrometer,,ASTM E100 84H ; 2106078,INT/PET/CHE/H.10,Spesific Gravity,0.750 - 0.800,0.755; 0.765; 0.775; 0.785; 0.795 sp.gr,PETCHEM,107,3 Tahun,2024-12-01,2027-12-01,,,PT. Eldepe,
+Hydrometer,Alla France,-/184916,INT/PET/CHE/H.11,Specific Gravity,0.750 - 0.800,0.7540;0.7770;0.7960 Sp.gr,PETCHEM,107,3 Tahun,2022-10-14,2025-10-13,,,PT. Caltesys,Needs Calibrate (Outdate)
+Hydrometer (Pecah),Alla France,ASTM E100 85H; 194766,INT/PET/CHE.H13,Specific Gravity,0.800 - 0.850,0.8100; 0.8200; 0.8300; 0.8400; 0.8500 Sp.gr,PETCHEM,107,3 Tahun,2025-08-22,2028-08-21,,,PT. Caltesys,
+Hydrometer,Ludwing Schneider,-/16635331,INT/PET/CHE.H14,Specific Gravity,0.800 - 0.850,0.800;0.810;0.820;0.830;0.840 Sp.gr,PETCHEM,107,3 Tahun,2024-01-27,2027-01-26,,,PT. Caltesys,
+Hydrometer,Alla France,L505P/197980,INT/PET/CHE.H15,Spesific Gravity,0.800-0.850,0.8100; 0.8200; 0.8300; 0.8400; 0.8500 Sp.gr,PETCHEM,107,3 Tahun,2025-08-25,2028-08-24,,Hydrometer 0.800 - 0.850 (197980) - B08252455.pdf,PT. Caltesys,
+Hydrometer,Alla France,-/3109,INT/PET/CHE.H16,density,0.800-0.900,0.8000; 0.8500; 0.9000,PETCHEM,107,3 Tahun,2025-12-12,2028-12-11,,Hydrometer 0.800-0.900 (3109) - B12251076.pdf,PT. Caltesys,
+Hydrometer,Alla France,HD-01,INT/PET/CHE.H17,Spesific Gravity,0.800-0.900,0.8000;0.8200;0.8500;0.8800;0.9000 gr/mL,Office,107,3 Tahun,2025-02-26,2028-02-26,,Hydrometer 0.800-0.900 (HD-01) - B02252280.pdf,PT. Caltesys,
+Hydrometer,Alla France,HD-02,INT/PET/CHE.H18,Spesific Gravity,0.800-0.900,0.8000;0.8200;0.8500;0.8800;0.8900 gr/mL,Office,107,3 Tahun,2025-02-26,2028-02-26,,Hydrometer 0.800-0.900 (HD-02) - B02252281.pdf,PT. Caltesys,
+Hydrometer,Fisher Brand, Cat No 11-556C; S/N 701041,INT/PET/CHE.H19,Spesific Gravity,0.820-0.890,0.8200; 0.8550; 0.8900 Sp.Gr,Office,107,3 Tahun,2025-12-12,2028-12-11,,Hydrometer 0.820-0.890 - 701041 (B12251075).pdf,PT. Caltesys,
+Hydrometer ,Alla France ,-/3002216,INT/PET/CHE.H20,density,0.850-0.900,0.850 - 0.900 Sp.gr,PETCHEM,107,3 Tahun,2025-12-11,2028-12-10,,,PT. Caltesys,
+Hydrometer,Alla France,252430,INT/PET/CHE.H21,Specific Gravity,0.900 - 0.950,0.900;0.910;0.920;0.930;0.940 Sp.gr,PETCHEM,107,3 Tahun,2024-01-27,2027-01-26,,,PT. Caltesys,
+Hydrometer,Alla France,-/290448,INT/PET/CHE.H22,Spesific Gravity,0.900-0.950,0.900;0.9150;0.9300;0.9400;0.9500 Sp.gr,PETCHEM,107,3 Tahun,2025-01-07,2028-01-07,,Hydrometer 0.900-0.950 (290448) - B01250421.pdf,PT. Caltesys,
+Hydrometer,Fisher Brand,11-556E / 722889,INT/PET/CHE.H23,Specific Gravity,0.940 - 1.010,0.9400; 0.9575; 0.9750; 0.9925; 1.0100,PETCHEM,107,3 Tahun,2024-05-08,2027-05-08,,,PT. Caltesys,
+Hydrometer,Alla France ,-/324287,INT/PET/CHE.H24,Spesific Gravity,0.950 - 1.000 ,0.9000; 0.9750 ; 1.0000,PETCHEM,107,3 Tahun,2025-12-11,2028-12-10,,Hydrometer 0.950-1.000 SN 324287 [B12250984].pdf,PT. Caltesys,
+Hydrometer,Alla France ,-/313717,INT/PET/CHE.H25,Spesific Gravity,1.000 - 1.050 ,1.0000; 1.0250; 1.0500,Office,107,3 Tahun,2025-12-11,2028-12-10,,Hydrometer 1.000-1.050 SN 313717 [B12250985].pdf,PT. Caltesys,
+Hydrometer,Fisher Brand,02203153,INT/PET/CHE.H26,Spesific Gravity,1.000-1.070,1.0000; 1.0175; 1.0350; 1.0525; 1.0700,PETCHEM,107,3 Tahun,2022-12-02,2025-12-01,,,PT. Caltesys,Needs Calibrate (Outdate)
+Hydrometer,Fisherbrand ,S/N 02203173,INT/PET/CHE.H27,Spesific Gravity,1.000 - 1.070 ,1.0100; 1.0350; 1.0700 Sp.Gr,PETCHEM,107,3 Tahun,2025-12-22,2028-12-21,,Hydrometer 1.000-1.070 - 02203173.pdf,PT. Caltesys,
+Hydrometer,Alla France ,S/N 324346,INT/PET/CHE.H28,Spesific Gravity,1.050 - 1.100 ,1.060; 1.070; 1.080; 1.090; 1.100 Sp.gr,PETCHEM,107,3 Tahun,2025-08-22,2028-08-21,,Hydrometer 1.050 - 1.100 (324346) - B08252256.pdf,PT. Caltesys,
+Hydrometer,Chase - USA,S/N 562690,INT/PET/CHE.H29,Spesific Gravity,1.050 - 1.100,1.0500; 1.0625; 1.0750; 1.0875; 1.1000,PETCHEM,107,3 Tahun,2022-12-02,2025-12-01,,,PT. Caltesys,Needs Calibrate (Outdate)
+Hydrometer,Fisher Brand,-/P42962,INT/PET/CHE.H30,Spesific Gravity,1.060-1.130,1.060;1.080;1.090;1.100;1.110;1.130 Sp.gr,PETCHEM,107,3 Tahun,2022-11-09,2025-11-08,,,PT. Caltesys,Needs Calibrate (Outdate)
+Hydrometer,Alla France,2210,INT/PET/CHE.H31,Spesific Gravity,1.100-1.200,1.120; 1.140; 1.160; 1.180; 1.200 Sp.gr,PETCHEM,107,3 Tahun,2025-08-23,2028-08-22,,Hydrometer 1.100-1.200 (2210) - B08252270.pdf,PT. Caltesys,
+Hydrometer,Fisher Brand,-/3226196,INT/PET/CHE.H32,Spesific Gravity,1.120-1.190,1.120;1.140;1.150;1.160;1.180;1.190 Sp.gr,PETCHEM,107,3 Tahun,2022-11-10,2025-11-09,,,PT. Caltesys,Needs Calibrate (Outdate)
+Hydrometer,Alla France ,-/2106,INT/PET/CHE.H33,Spesific Gravity,1.200-1.300,1.2000; 1.2500; 1.3000 g/mL,Office,107,4 Tahun,2025-12-11,2029-12-10,,Hydrometer 1.200-1.300 (2106) - B12250986.pdf,PT. Caltesys,
+Hydrometer,Fisherbrand ,-/11170484,INT/PET/CHE.H34,Specific Gravity,1.200 - 1.425,1.2100; 1.3250; 1.4250 Sp.Gr,Office,107,5 Tahun,2025-12-22,2030-12-21,,Hydrometer 1.200-1.245 - 11170484.pdf,PT. Caltesys,
+Hydrometer,Alla France,-/2109,INT/PET/CHE.H35,Spesific Gravity,1.300-1.400,1.320; 1.340; 1.360; 1.380; 1.400 Sp.gr,PETCHEM,107,6 Tahun,2025-08-23,2031-08-22,,Hydrometer 1.300-1.400 (2109) - B08252330 (Not Ok).pdf,PT. Caltesys,
+Hydrometer,Alla France,350542,INT/PET/CHE.H36,Spesific Gravity,0.700-0.750,0.7000; 0.7125; 0.7250; 0.7375; 0.7500,PVT,106,7 Tahun,2025-05-23,2032-05-21,,Hydrometer 0.700-0.750 (350542)- B05252119 (PVT).pdf,PT. Caltesys,
+Hydrometer,Koehler A-769,533422,,Density,500 - 650 Kg/m3,500; 510; 520; 530; 540; 550; 560; 570; 580; 590; 600; 610; 620; 630; 640; 650 Kg/m3,PVT - Jadestone,106,3 Tahun,New,,,,,Needs Calibrate (Outdate)
+Hydrometer,Chase USA,156517,,Spesific Gravity,0.650-0.700,0.660; 0.670; 0.680; 0.690; 0.700 Sp.gr,PVT - Jadestone,106,3 Tahun ,New,,,,,Needs Calibrate (Outdate)
+Incubator,Rio,Potable Incubator; PIN 10L/IS12231096,,Incubator,25-40 oC,"25,30,35,40 °c",Office,107,1 Tahun,2026-02-04,2027-02-04,PT Eldepe,InIncubator Rio - EKI - 260096 A.pdf,PT. Caltesys,
+IC,Thermo,Dionex ICS 5000; SN 15021812,,,,"Injector Precision, Detector linearity, Pump, Injector Carryover, Column, EG, Detector noise",PETCHEM,107,1 Tahun,2026-06-04,2027-06-04,,ICS-5000 (punya GEO).pdf,PT. Wiralab,
+ICP,PerkinElmer,Optima 8300/ S.N 078S1609201,,multielement,-,"Resolution, Precision, Axial Detection Limits, Radial Detection Limits",OCM,110,1 Tahun,2026-05-26,2027-05-26,,ICP OES_Optima 8300- S.N 078S1609201_26MEI2026.pdf,PT. Maja Bintang / PT. Perkindo,
+Karl Fischer Coulometer,Metrohm PM 831,1831001035292,,Water Content,0-250 mv,0; 50; 100; 150; 200; 250 mv,OCM,110,1 Tahun,2026-10-12,2027-10-12,,2660622-001 831 Coulometer.pdf,PT. Syscal,
+Karl Fischer Volumetric,Metrohm PM 870,1870001022152,,Water Content,0-250 mv,0; 50; 100; 150; 200; 250 mv,OCM,110,1 Tahun,2026-10-12,2027-10-12,,2660622-002 870 KF Titrino Plus.pdf,PT. Syscal,
+Exchange Unit,Metrohm,6.3026.220/01066012,,Water Content,0.5-20 mL,0.5;1;3;5;10;20 mL,PETCHEM,107,1 Tahun,2026-10-12,2027-10-12,,2660621-001 Exchange Unit 20 mL.pdf,PT. Syscal,
+848 Titrino Plus (mV),Metrohm,848/1848001013125,,TAN,0-1200 mV,0;100;200;300;400;600;800;1000;1200 mV,OCM,110,2 Tahun,2025-06-02,2027-06-02,,Autotitrator 848 Titrino - SC.06.2560254-002A.pdf,PT. Syscal,
+Exchange Uni 10 mL,Metrohm,6.3026.210/00274409,,TAN,1-10 mL,0.5;1;5;10 mL,OCM,110,2 Tahun,2025-06-02,2027-06-02,,Autotitrator 848 (Exchange Unit 10 mL) - SC.06.2560254-002B.pdf,PT. Syscal,
+Measuring Cylinder,Iwaki,A/-,,Destilasi,5 ml,1; 2; 3; 4; 5 mL,PETCHEM,107,Lifetime,2025-08-29,Lifetime,,Measuring cylinder 5 mL.pdf,PT. Caltesys,
+Measuring Cylinder,Pyrex,NA,,Destilasi,100 ml,10 ; 20 ; 30 ; 40 ; 50 ; 60 ; 70 ; 80 ; 90 ; 100 ml,PETCHEM,107,Lifetime,2025-06-16,Lifetime,,Measuring Cylinder - 100 mL.pdf,PT. Caltesys,
+Mercury Analyzer,WA-5A,NIC WA-5A: 23800164,,Mercury Analyzer,-,,PVT,106,1 Tahun,2026-07-09,2027-07-09,,100726 WA-5A Calibration Report.pdf,PT. Pandu Anugerah Analitika,
+Mercury Analyzer,WA-5A,NIC WA-5A:14800031,,Mercury Analyzer,-,"Self Check, system blank, calibration, Repeatability",PVT - Jadestone,106,1 Tahun,NaN,,,WA-5A - Jadestone 14800031.pdf,PT. Pandu Anugerah Analitika,
+Mercury Analyzer,WA-4,NIC WA-4: 04360142,,Mercury Analyzer,-,"0,2,4,6,8,10 ng",PETCHEM,107,2 Tahun,2024-12-13,2026-12-13,,,PT. Pandu Anugerah Analitika,Needs Calibrate
+Mercury,Lumex 4,RA915M/2049 (pyro 915M/#322); RP 92 #15089,,Mercury Analyzer,,"20 - 2.000 ppb , 200 - 20.000 ppb (solid & water)
+0 - 200 ppb ( gas )",PETCHEM,107,2 Tahun,2026-06-25,2028-06-24,,Mercury_Lumex 4 & 3_RA915M-2049.pdf,PT. Petrolabindo,
+Mercury,Lumex 3,RA 915+/#3559 (Pyro 915+/#147); RP 91 #511,,Mercury Analyzer,,,PVT,106,2 Tahun,2026-06-25,2028-06-24,,Mercury_Lumex 4 & 3_RA915M-2049.pdf,PT. Petrolabindo,
+Micro Carbon Residue (Oven),Tanaka Scientific,ACR-M3;SN : 56056,,Carbon Residue,500 oC, 500 °C (5x pengulangan),PETCHEM,107,2 Tahun,2025-07-08,2027-07-08,,02. Flowmeter MCRT (56056) - ES.11289.25122619.pdf,PT. Caltesys,
+Minipump,sensidyne,Gilian 10i,,,4 - 10 L/min,4; 5; 6; 8; 9; 10 l/m,PETCHEM,107,1 Tahun,2025-09-15,2026-09-15,,Minipump.pdf,KLHK,Needs Calibrate (Outdate)
+Multimeter,fluitec,HQ40d; 170900007199,,"pH, Conductivity","Buffer 4,7,10","4,7,10",Pihak Kalibrasi,107,1 Tahun,2026-03-31,2027-03-31,,MULTIPARAMETER (CONDUCTIVITY)_HACH_HQ40D_170900007199_31MAR2026_EKI - 260380 F.pdf,PT. Eldepe,
+Multimeter,fluitec,HQ40d; 170900007199,,Conductivity,conductivity 1430,"529,1488 us",Pihak Kalibrasi,107,1 Tahun,2026-03-31,2027-03-31,,MULTIPARAMETERC (Ph)_HACH_HQ40D_170900007199_31MAR2026_EKI - 260380 E.pdf,PT. Eldepe,
+Oven,Memmert,"UNE 200, C212.013",,Gravimetri,70-150 oC,"105, 120 °C",PETCHEM,107,1 Tahun,2025-10-30,2026-10-30,,Oven (C212.013) - EKI - 251118 F.pdf,PT. Eldepe,Needs Calibrate (Outdate)
+Oven,Memmert,"UN 200, C212.013/INT/PET/CHE.11",,Gravimetri,70-120 oC,60;80 °C,PETCHEM,107,1 Tahun,2026-02-04,2027-02-04,PT Eldepe,Memmert UN 200 - EKI - 260096 B.pdf,PT. Eldepe,
+Oven,Hungnuo,202-205; 2074021707,,Gravimetri,60-180 oC,60; 105; 180°C,OCM,110,1 Tahun,2025-10-11,2026-10-11,,Oven Hungnuo - EKI-251291 E.pdf,PT. Eldepe,Needs Calibrate (Outdate)
+Oven,Binder,ED115/12-19332,,Gravimetri,60-150 oC,"70,150°C",Geoscience,108,1 Tahun,2025-08-25,2026-08-25,,Oven (12-19332) - EKI - 251118 G.pdf,PT. Eldepe,Needs Calibrate (Outdate)
+Oven,Lokal,NA,,Gravimetri,100-200 oF,"120, 200°F",PVT,106,1 Tahun,2026-01-23,2027-01-23,,Oven_SN_NA_EKI-251687 B.pdf,PT. Eldepe,
+Oven,Lokal,NA,,Gravimetri,120-150 oF,"120,150°F",PVT - Jadestone,106,1 Tahun,NaN,,,,PT. Eldepe,
+pH meter,Ohaus,ST300 / C336772374,,pH meter,"4, 7. 10",4;7;10,Office,107,1 Tahun,2026-01-28,2027-01-28,PT Eldepe,pH meter Ohaus ST300 (C336772374) - EKI - 260096 C.pdf,PT. Eldepe,
+Particle Counter,Argo Hytos,1000-09-18004,,Particle Counter,,"Size 4,6,10,14,21,25,38,70",OCM,110,2 Tahun,2025-10-08,2027-10-08,,Particle Count - Argo hytos.pdf,PT. Jagad Lab,
+Particle Counter,PAMAS-Germany,S4031 WG; 431-0726,,Particle Counter,,"4 , 6 , 16",PETCHEM,107,2 Tahun,2025-02-17,2027-02-17,,Particle Counter - PAMAS S4031.pdf,PT. Interlab,
+LPSA,Malvern Mastersizer 3000,Mastersizer 3000 / MAL1091754,,LPSA / PSD,Per LOT Number,8.9 um ; 1 um ; 100 nm,Geoscience,108,1 Tahun,2025-02-07,2026-02-07,,Malvern Mastersizer 3000.pdf,PT. DKSH,Needs Calibrate (Outdate)
+Piknometer,IWAKI,35V17-5,,,5 mL,5 mL,PETCHEM,107,Lifetime,2017-10-09,Lifetime,,,Manufacture,
+Pipet Volume,IWAKI,NA,,,25 mL,25 mL,PETCHEM,107,Lifetime,2025-06-09,Lifetime,,Pipet Volume 25 mL - EKI-250626 D.pdf,PT. Eldepe,
+Pipet Volume,IWAKI,NA,,,25 mL,25 mL,PETCHEM,107,Lifetime,2025-06-09,Lifetime,,Pipet Volume 25 mL - EKI-250626 E.pdf,PT. Eldepe,
+Pipet Volume,IWAKI,NA,,,25 mL,25 mL,PETCHEM,107,Lifetime,2025-06-09,Lifetime,,Pipet Volume 25 mL - EKI-250626 F.pdf,PT. Eldepe,
+Pressure Gauge,wika,EN 837-3165S; 013598211,,Gas,0-140 Psi,0;50;80;100;130 psi,PVT,106,1 Tahun,Daily,,,,Internal by Standard,
+Pressure Gauge,AE,EN 837-1; KI 1.6,,Gas,0-500 Psi,0;100;200;300;400;500,PVT,106,1 Tahun,Daily,,,,Internal by Standard,
+Pressure Gauge,Wiebrock,EN 837-1; N/A,,Gas,0-600 Psi,0;100;200;300;400;500 psi,PVT,106,1 Tahun,Daily,,,,Internal by Standard,
+Pressure Gauge,SCHUH TECHNOLOGY,EN 837-1; SS 250T - BT790,,Gas,0-600 psi,0; 100; 200; 300; 400; 500; 600 Psi,PVT,106,1 Tahun,Daily,,,,Internal by Standard,
+Pressure Gauge,SCHUH TECHNOLOGY,EN 837;PG005,,Gas,0-2000 Psi,0;300;500;1000;1500;2000 psi,PVT,106,1 Tahun,2025-07-04,2026-07-04,,Pressure Gauge SCHUH TECH - EN 837;PG005 - EKI-250755 B (Not Ok).pdf,PT. Eldepe,Needs Calibrate (Outdate)
+Pressure Gauge,Dwyer,DPG 110/IP06120C17AH-011,,Gas,0-3000 Psi,0;50;100;200;300;1000;1500 psi,PVT,106,1 Tahun,Daily,,,,Internal by Standard,
+Pressure Gauge,Dwyer,DPG-110/ IP 13034C26AH-005,,Gas,0-3000 Psi,0;50;100;200;300;400;800;2000;2500 Psi,PVT,106,1 Tahun,Daily,,,,Internal by Standard,
+Pressure Gauge,Dwyer,DPG-110/ IP 91319C21AJ-005,,Gas,0-3000 Psi,0;50;100;200;300;1000;1500 psi,PVT,106,1 Tahun,2025-07-04,2026-07-04,,Pressure Gauge DWYER - EKI-250755 A.pdf,PT. Eldepe,Needs Calibrate (Outdate)
+Pressure Gauge,AE,EN 837-1; NA,,Gas,0-3500 Psi,0; 500; 1000; 1500; 2000; 2500; 3000; 3500 Psi,PVT,106,1 Tahun,Daily,,,,Internal by Standard,
+Pressure Gauge,wika,EN 837-1; NA,,Gas,0-3500 Psi,0; 500; 1000; 1500; 2000; 2500; 3000; 3500 Psi,PVT,106,1 Tahun,2025-07-04,2026-07-04,,,PT. Eldepe,Needs Calibrate (Outdate)
+Pressure Gauge,SCHUH TECHNOLOGY,EN 837-1; NA,,Gas,0-3500 Psi,0; 500; 1000; 1500; 2000; 2500; 3500 Psi,PVT,106,1 Tahun,2025-07-04,2026-07-04,,,PT. Eldepe,Needs Calibrate (Outdate)
+Pressure Gauge,SCHUH TECHNOLOGY,EN 837-1; NA,,Gas,0-3500 Psi,0; 500; 1000; 1500; 2000; 2500; 3000; 3500 Psi,PVT,106,1 Tahun,Daily,,,,Internal by Standard,
+Pressure Gauge,AE,EN 837-1; 014323903,,Gas,0-10000 Psi,0;2000;3000;5000;7000;8000,PVT,106,1 Tahun,Daily,,,,Internal by Standard,
+Pressure Gauge,ARMATHERM,EN 837-1; SN 5021341228,,Gas,0-10000 Psi,0; 2000; 3000; 5000; 7000; 8000 psi,PVT,106,1 Tahun,2025-07-04,2026-07-04,,,PT. Eldepe,Needs Calibrate (Outdate)
+Pressure Gauge,AE,EN 837-1; NA,,Gas,0-14000 Psi,0;3000;4000;6000;7000;8000 Psi,PVT,106,1 Tahun,Daily,,,,Internal by Standard,
+Pressure Gauge,Koehler,Phosphor Bronze/E2238-01-1B,,RVP,0-30 Psi,0;5;10;15;20;25;30,PETCHEM,107,1 Tahun,2026-01-26,2027-01-26,,PRESSURE GAUGE_KOEHLER_E2016-01-1B_23JAN2026_EKI - 251687 C.pdf,PT. Caltesys,
+Pressure Gauge,Koehler,Phosphor Bronze/8412,,RVP,0-30 Psi,0;5;10;15;20;25;30,PETCHEM,107,1 Tahun,2025-06-30,2026-06-30,,,PT. Caltesys,Needs Calibrate (Outdate)
+Pressure Gauge,Ashcroft,,,RVP,0-30 Psi,0; 5; 10; 15; 20; 25; 30; 35 Psi,PETCHEM,107,1 Tahun,2025-06-30,2026-06-30,,,PT. Caltesys,Needs Calibrate (Outdate)
+Rheometer,TA Instrument,Discovery HR10; S.N 5341-0735,,Rheometer,,no standard,PETCHEM,107,1 Tahun,2024-03-18,2025-03-18,,,Internal by Standard,Needs Calibrate (Outdate)
+Ruler analyzer,lhu,"Ruler V
+SN : RV005205",,Ruler,,,OCM,110,2 Tahun,2025-01-30,2027-01-30,,,PT. fluitec,
+RPVOT,Tannas Co,"Quantum Pro
+SN : QOT PRO-2410-014",,RPVOT,,,OCM,110,1 Tahun,2025-03-31,2026-03-31,,,PT. Tannas,Needs Calibrate (Outdate)
+RVP (Otomatis),Ad System,AA 310-001;179,,RVP,37.8oC,37.8°C,PETCHEM,107,1 Tahun,2025-05-26,2026-05-26,,,PT. Syscal,Needs Calibrate (Outdate)
+RVP (Otomatis Pressure),Ad System,AA 310-001;179,,RVP,0-100kPa,0;0.5;10;35;50;100kPa,PETCHEM,107,1 Tahun,2025-05-26,2026-05-26,,,PT. Syscal,Needs Calibrate (Outdate)
+RVP Manual Waterbath,N/A,V 2000;N/A,,RVP,100 °F,100°F,PETCHEM,107,1 Tahun,2026-01-20,2027-01-20,,Waterbath_SN_NA_EKI-251687 A.pdf,PT. Eldepe,
+Salt Analyzer,Koehler,K23050,,Salt Content,-,"Blank, 1,5,10,31,51,101,151 (ptb)",PETCHEM,107,1 Tahun,2026-07-07,2027-07-07,,Certificate Calibration Salt Intertek.pdf,PT. Petrolabindo,
+Stabinger ,SVM 3000,80280439,,Densitometer,-,"20,40,60,80,100°C",PVT,106,1 Tahun,2025-07-30,2026-07-30,,,PT. Equiva ligand Indonesia,Needs Calibrate (Outdate)
+Stabinger (Density Meter),Anton Paar 4100 M,SN 82965525,,Densitometer,-,"Testing devices (Thermometer, Fixed Sensor), Density meter",PVT - Jadestone,106,2 Tahun,2025-08-07,2027-08-07,,,PT. Equiva ligand Indonesia,
+Spectrophotometer,Hach,DR 1900; 182060001019,,Spectrophotometri,1 nm,0.241; 0.585; 1.058; 1.558 nm,Office,107,1 Tahun,2026-02-04,2027-02-04,PT Eldepe,Spectrophotometer HacH DR 1900 - EKI - 260096 D.pdf,PT. Eldepe,
+Spectrophotometer,Hach,DR 2800;1298512,,Spectrophotometri,1 nm;0.001 abs,0.241; 0.585; 1.058; 1.558 nm,PETCHEM,107,1 Tahun,2025-10-29,2026-10-29,,,PT. Eldepe,Needs Calibrate (Outdate)
+Spectrophotometer,Hach,"DR 6000,1480007",,Spectrophotometri,0.5 nm;0.001 abs,Holmium; Didymium; Absorbansi,PETCHEM,107,1 Tahun,2025-09-25,2026-09-25,,Spectrophotometer DR6000 - EKI-251118 J.pdf,PT. Eldepe,Needs Calibrate (Outdate)
+Stopwatch,Casio,HS30 (INT/PET/CHE.07.01),INT/PET/CHE/S.01,Kin. Viscosity,23.7±1.5 °C/58±6 %RH,3;5;10;20; Menit,Site,107,1 Tahun,NaN,,,,PT. Eldepe,
+Stopwatch,Casio,HS3 (J210Q02),INT/PET/CHE/S.02,"Kin. Viscosity, foaming, ",23.7±1.5 °C/58±6 %RH,3;5;10;20; Menit,Office Rak 1,107,1 Tahun,2026-10-08,2027-10-08,,d,PT. Eldepe,
+Stopwatch,Casio,(J403Q01),INT/PET/CHE/S.03,Kin. Viscosity,,3;5;10;20; Menit,Office Rak 1,107,1 Tahun,2026-09-24,2027-09-24,,d,PT. Eldepe,
+Stopwatch,Casio,HS3,INT/PET/CHE/S.04,Kin. Viscosity,,3;5;10;20; Menit,Office,107,1 Tahun,2026-02-20,2027-02-20,PT Eldepe,Stopwatch Casio HS3 - INT_PET_CHE_S.04 - EKI - 260096 E.pdf,PT. Eldepe,
+Stopwatch,Casio,HS3,INT/PET/CHE/S.05,Kin. Viscosity,,3;5;10;20; Menit,Office,107,1 Tahun,2026-02-20,2027-02-20,PT Eldepe,Stopwatch Casio HS3 INT_PET_CHE_S.05 - EKI - 260096 F.pdf,PT. Eldepe,
+ Sulfur Analyser,Tanaka Scientific,RX 620 SA; 2843214026,, Sulfur,,0.0250; 0.0500; 0.1000; 0.5000; 1.9300; 3.0200 %mass,PETCHEM,107,1 Tahun,2026-06-17,2027-06-17,,Sulfur Analyser_Tanaka Scientific_RX 620 SA-2843214026.pdf,PT. Antarsena Teknologi Nusantara,
+Stirrer/Mixer,IKA,RW 20 Digital; 07.204152,,General,,1484; 1501; 1516 rpm,PETCHEM,107,1 Tahun,2025-08-18,2026-08-18,PT Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermohygrometer,Sanfix,TH-308B/INT/PET/CHE 27,,Enviromental Control,15-35°C & 40-80 %Rh,"15, 20, 25, 30, 35 °C | 40, 50, 60, 70, 80%",Office Rak 1,107,1 Tahun,2026-09-21,2027-09-21,PT Eldepe,d,PT. Eldepe,
+Thermohygrometer,Sanfix,TH-308/N/A,,Enviromental Control,15-35 °C & 40-80%Rh,"15, 20, 25, 30, 35 °C | 40, 50, 60, 70, 80%",PETCHEM,107,1 Tahun,2025-06-20,2026-06-20,PT Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermohygrometer A,Elitech,BT-3/NA,,Enviromental Control,25-35°C & 50-70 %Rh,"15, 20, 25, 30°C | 40, 50, 60, 70 %",Office Rak 1,107,1 Tahun,2026-09-21,2027-09-21,PT Eldepe,d,PT. Eldepe,
+Thermohygrometer B,Elitech,BT-3/NA,,Enviromental Control,25-35°C & 50-70 %Rh,"15, 20, 25, 30°C | 40, 50, 60, 70 %",Office,107,1 Tahun,2025-08-20,2026-08-20,PT Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermohygrometer,Bio Temp,A,,Enviromental Control,20-30°C & 30-70 %Rh,"15, 20, 25, 30°C | 40, 50, 60, 70 %",PVT,106,1 Tahun,2025-07-10,2026-07-10,PT Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermohygrometer,Bio Temp,B,,Enviromental Control,20-30°C & 30-70 %Rh,"15, 20, 25, 30°C | 40, 50, 60, 70 %",PVT,106,1 Tahun,2025-07-14,2026-07-14,PT Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermohygrobarometer,Lutron,PHB-318/AD.03752,INT/PET/CHE 26,Enviromental Control,59-95 °F & 40-80%Rh,17;21;24.9;29.1°C | 44.8; 53.3; 61.8; 67.1% | 999.63 hPa,Office,107,1 Tahun,2026-01-28,2027-01-28,PT Eldepe,,PPMB,
+Thermohygrometer,Dekko,642N,,Enviromental Control,15-35 °C & 40-80%Rh,"15, 20, 25, 30, 35 °C | 40, 50, 60, 70, 75%",PETCHEM,107,1 Tahun,2025-10-11,2026-10-11,PT Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermohygrometer,Sanfix,TH-308/N/A,,Enviromental Control,15-35 °C & 40-80%Rh,"15, 20, 25, 30, 35 °C | 40, 50, 60, 70, 75%",PETCHEM,107,1 Tahun,2025-10-11,2026-10-11,PT Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 1C,Alla France,ASTM 1C-86; NA,INT/PET/CHE/T.01,Pour Point,-20 - 50 °C,-17;15;24;32 °C,Office Rak 1,107,1 Tahun,2026-03-30,2027-03-30,PT Eldepe,THERMOMETER 1 C_INT-PET-CHE-T-01_31MAR2026_EKI - 260380 M.pdf,PT. Eldepe,
+Thermometer 5C,Alla France,ASTM 5C-86; 32020325,INT/PET/CHE/T.02,Pour Point,-38 s/d 50,-20;-10;0;18;36  °C,PETCHEM,107,1 Tahun,2025-08-22,2026-08-22,PT Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 5C,LWS,ASTM 5C-86; 1218037,INT/PET/CHE/T.03,Pour Point,-17.5 - 32.6 °C,-20;-10;0;18;36  °C,PETCHEM,107,1 Tahun,2025-02-18,2026-02-18,PT Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer S5C,Alla France,ASTM S5C-86; 32020300,INT/PET/CHET.04,Pour Point,-38 - 50 °C,-20;-10;0;18;36°C,Site,107,1 Tahun,2025-05-13,2026-05-13,PT Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer S5C,Alla France,ASTM S5C-86; 32020301,INT/PET/CHE/T.05,Pour Point,-38 - 50 °C,-17.5;-0.5;15.0;24.0;32.6  °C,Office Rak 2,107,1 Tahun,2025-09-23,2026-09-23,PT Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 5C,LWS,ASTM S5C-11 ; 2204650,INT/PET/CHE/T.06,Pour Point,,-20;-10;0;18;36  °C,Office Rak 2,107,1 Tahun,2026-04-21,2027-04-21,,THERMOMETER 5 C_ASTM S 5 C - 11_2204650_21APR2026_EKI - 260380 V.pdf,PT. Eldepe,
+Thermometer 5F,LWS,ASTM 5F-86; 3590,INT/PET/CHE/T.07,Pour Point,-36- 120 °F,-4; 14; 32; 59; 100  °F,Office Rak 1,107,1 Tahun,2025-08-22,2026-08-22,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 5F,LWS,ASTM 5F-86; 3658,INT/PET/CHE/T.08,Pour Point,-36- 120 °F,-4; 14; 32; 59; 100  °F,PETCHEM,107,1 Tahun,2025-02-20,2026-02-20,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 6C,Thermometer (LWS) ,ASTM 6C-86; 16603,INT/PET/CHE/T.09,Pour Point,-80 - 20 °C,-30; -24; -12; 0; 18 °C,Office Rak 2,107,1 Tahun,2026-04-15,2027-04-15,,TEHRMOMETER 6 C_ASTM 6C-86_16603_15ARP2026_EKI - 260380 AB .pdf,PT. Eldepe,
+Thermometer 6C,Thermometer (LWS) ,ASTM 6C-86; 16677,INT/PET/CHE/T.10,Pour Point,-80 - 20 °C,-30; -24; -12; 0; 18 °C,Office Rak 1,107,1 Tahun,2026-04-15,2027-04-15,,THERMOMETER 6C_ASTM 6C-86_16677_15APR2026_EKI - 260380 AC.pdf,PT. Eldepe,
+Thermometer 6C,Thermometer (LWS) ,ASTM 6C-86; 1118340,INT/PET/CHE/T.11,Pour Point,-80 - 20 °C,-20; -15; -10; 0; 18,Office,107,1 Tahun,2025-02-18,2026-02-18,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 6C,Thermometer (LWS) ,ASTM 6C-86; 1118359,INT/PET/CHE/T.12,Pour Point,-80 - 20 °C,-15;0;6;12  °C,Office Rak 2,107,1 Tahun,2026-02-04,2027-02-04,PT Eldepe,Thermometer 6C (LWS)_ASTM 6C-86_1118359_INT_PET_CHE_T.12 - EKI - 260096 G.pdf,PT. Eldepe,
+Thermometer 6C,Thermometer (LWS) ,ASTM 6C-86; 1118391,INT/PET/CHE/T.13,Pour Point,-80 - 20 °C,-20;-15;-10;0;15  °C,PETCHEM,107,1 Tahun,2025-05-13,2026-05-13,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 6C, Golden Brand Germany,ASTM 6C-86; 0693732,INT/PET/CHE/T.14,Pour Point,-80 - 20 °C,-20;-10;0;15  °C,Office Rak 2,107,1 Tahun,2026-10-09,2027-10-09,,d,PT. Eldepe,
+Thermometer 6C, Golden Brand Germany,ASTM 6C-86; 0693737,INT/PET/CHE/T.15,Pour Point,-80 - 20 °C,-20;-15;-10;0;15  °C,PETCHEM,107,1 Tahun,2025-05-13,2026-05-13,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 6C,SETA,ASTM 6C; (1218868),INT/PET/CHE/T.16,Pour Point,-70 - 20 °C,"-18, -10, 0, 9, 18°C",Office Rak 2,107,1 Tahun,2026-10-19,2027-10-19,,d,PT. Eldepe,
+Thermometer 6C,AMA,ASTM 6C-86; 0675848,INT/PET/CHE/T.17,Pour Point,-70 - 20 °C,"-18, -10, 0, 9, 18°C",PETCHEM,107,1 Tahun,2025-08-22,2026-08-22,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 6C,AMA,ASTM 6C-86; 2206211,INT/PET/CHE/T.17,Pour Point,-70 - 20 °C,"-18, -10, 0, 9, 18°C",Office Rak 2,107,1 Tahun,2026-10-19,2027-10-19,,d,PT. Eldepe,
+Thermometer 6F,LWS,ASTM 6F-86; 3152,INT/PET/CHE/T.18,Pour Point,-21 - 60°F,31;40.5;50;59°F,Office Rak 2,107,1 Tahun,2024-07-16,2025-07-16,,,PT. Caltesys,Needs Calibrate (Outdate)
+Thermometer 6F,LWS,ASTM 6F-86; 3164,INT/PET/CHE/T.19,Pour Point,-22 - 60°F,"-15, -10 , 0, 20, 40°F",PETCHEM,107,1 Tahun,2025-05-14,2026-05-14,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 7C,LWS,ASTM 7C-86; 11950,INT/PET/CHE/T.20,Distillation Low Range,2 s/d +300°C,100;150;200;250;300°C,Office Rak 1,107,1 Tahun,2026-04-15,2027-04-15,,THERMOMETER 7C_ASTM 7C-86_11950_15APR2026_E15895-ENBPAT.pdf,PT. Eldepe,
+Thermometer 7C,LWS,ASTM 7C-86; 12737,INT/PET/CHE/T.21,Distillation Low Range,-2 s/d 300,100;150;200;250;300°C,PETCHEM,107,1 Tahun,2024-12-01,2025-12-01,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 7C,,ASTM 7C-86; 886,INT/PET/CHE/T.22,Distillation Low Range,0 s/d 300,100;150;200;250;300°C,Office Rak 2,107,1 Tahun,2026-10-23,2027-10-23,,d,PT. Eldepe,
+Thermometer 7C,LWS,ASTM 7C-86; 14567,INT/PET/CHE/T.23,Distillation Low Range,0 - 300 °C,100;160;200;250;300°C,PETCHEM,107,1 Tahun,2025-08-24,2026-08-24,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 7C,LWS,ASTM 7C-86; 12802,INT/PET/CHE/T.24,Distillation Low Range,0 - 300 °C,100;160;200;250;300°C,PETCHEM,107,1 Tahun,2025-08-24,2026-08-24,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 7C,LWS,ASTM 7C,INT/PET/CHE/T.85,Distillation Low Range,0 - 300 °C,100;160;200;250;300°C,Office Rak 2,107,1 Tahun,2026-10-23,2027-10-23,,d,PT. Eldepe,
+Thermometer 7C,LWS,ASTM 7C,INT/PET/CHE/T.86,Distillation Low Range,0 - 300 °C,100;160;200;250;300°C,Office Rak 2,107,1 Tahun,2026-10-23,2027-10-23,,d,PT. Eldepe,
+Thermometer 7C,LWS,ASTM 7C,INT/PET/CHE/T.87,Distillation Low Range,0 - 300 °C,100;160;200;250;300°C,Office Rak 2,107,1 Tahun,2026-10-23,2027-10-23,,d,PT. Eldepe,
+Thermometer 7F,LWS,ASTM 7F-86; 5149,INT/PET/CHE/T.25,Distillation Low Range,-30 - 580°F,158; 212; 302; 392; 572 °F,Office Rak 2,107,1 Tahun,2026-04-15,2027-04-15,,THERMOMETER 7F_ASTM 7F-86_5149_15APR2026_E15903-ENBPAT.pdf,PT. Eldepe,
+Thermometer 7F,LWS,ASTM 7F-86; 4664,INT/PET/CHE/T.26,Distillation Low Range,-30 - 580°F,158; 212; 302; 392; 572 °F,PETCHEM,107,1 Tahun,2025-05-17,2026-05-17,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 7F,LWS,ASTM 7F-86; P22004,INT/PET/CHE/T.27,Distillation Low Range,-30 - 580°F,158; 212; 302; 392; 572 °F,PETCHEM,107,1 Tahun,2025-05-17,2026-05-17,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 8C,,ASTM 8C;795,INT/PET/CHE/T.27,Distillation Low Range,0 s/d +400°C,100; 160; 225; 275; 350 °C,PETCHEM,107,1 Tahun,2025-08-23,2026-08-23,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 8C,Silber Brand Germany,ASTM 8C;-/17366,INT/PET/CHE/T.28,Distillation Low Range,0 - 360 °C,80; 150; 200; 275; 350 °C,PETCHEM,107,1 Tahun,2026-02-27,2027-02-27,PT Eldepe,THERMOMETER 8C_ASTM 8C-86-IP_INT-PET-CHE-T.28_SN_17366_E10016-ENBPAT.pdf,PT. Eldepe,
+Thermometer 8C,Silber Brand Germany,ASTM 8C;15175,INT/PET/CHE/T.29,Distillation Low Range,0 - 360 °C,80; 150; 200; 275; 350 °C,Office Rak 1,107,1 Tahun,2026-04-15,2027-04-15,,THERMOMETER 8C_ASTM 8C-86_15175_15APR2026_E15911-ENBPAT.pdf,PT. Eldepe,
+Thermometer 8F,Thermometer (LWS),ASTM 8F-86; 4546,INT/PET/CHE/T.30,Distillation Low Range,30 - 760°F,328; 417; 504; 596; 662 F,Office Rak 2,107,1 Tahun,2026-10-30,2027-10-30,,d,PT. Eldepe,
+Thermometer 8F,Thermometer (LWS),ASTM 8F-86; 4514,INT/PET/CHE/T.31,Distillation Low Range,30 - 760°F,100.6;212.3;255.4;381.7 F,Office,107,1 Tahun,2025-02-20,2026-02-20,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 8F,Thermometer (LWS),ASTM 8F-86; 4567,INT/PET/CHE/T.32,Distillation Low Range,30 - 760°F,328; 417; 504; 596; 662 F,Office Rak 2,107,1 Tahun,2026-02-27,2027-02-27,PT Eldepe,THEROMETER 8F_ASTM 8F-86_INT-PET-CHE-T.32_SN_4567_E10019-ENBPAT.pdf,PT. Eldepe,
+Thermometer 8F,Thermometer (LWS),ASTM 8F-86; 4591,INT/PET/CHE/T.33,Distillation Low Range,30 - 760°F,328; 417; 504; 596; 662 F,Office Rak 1,107,1 Tahun,2024-09-11,2025-09-11,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 8F,Thermometer (LWS),ASTM 8F-86; N/A,INT/PET/CHE/T.34,Distillation Low Range,102-392°F,328;417;504;596;703 °F,Office Rak 2,107,1 Tahun,2026-10-30,2027-10-30,,d,PT. Eldepe,
+Thermometer 9C,Normalab,ASTM 9C-86; 2200530 ,INT/PET/CHE/T.35,Flash Point,-5 - 110°C,"45, 60, 70, 80, 90°C",PETCHEM,107,1 Tahun,2025-08-21,2026-08-21,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 9C,Thermco,ASTM 9C-86; 23632,INT/PET/CHE/T.36,Flash Point,-5 - 110°C,"45, 60, 70, 80, 90°C",PETCHEM,107,1 Tahun,2025-08-21,2026-08-21,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 9C,,ASTM 9C-86;N/A,INT/PET/CHE/T.37,Flash Point,10 - 110°C,"20, 40, 60, 80, 90°C",Office Rak 2,107,1 Tahun,2026-10-09,2027-10-09,,d,PT. Eldepe,
+Thermometer 9C,,ASTM 9C-86;N/A,INT/PET/CHE/T.38,Flash Point,10 - 110°C,"20, 40, 60, 80, 90°C",Office Rak 2,107,1 Tahun,2025-05-14,2026-05-14,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 9C,LWS,ASTM 9C-86; 23089,INT/PET/CHE/T.39,Flash Point,20 - 100°C,"20, 40, 60, 80, 90°C",Office Rak 1,107,1 Tahun,2026-04-21,2027-04-21,,THERMOMETER 9 C_ASTM 9C-86_23089_21APR2026_EKI - 260380 Y.pdf,PT. Eldepe,
+Thermometer 9C,Alla France,ASTM 9C-86; 32010158,INT/PET/CHE/T.40,Flash Point,21 - 100°C,"20, 40, 60, 80, 90°C",PETCHEM,107,1 Tahun,2026-02-04,2027-02-04,PT Eldepe,Thermometer 9C_Alla France_32010158_INT_PET_CHE_T.40 - EKI - 260096 H.pdf,PT. Syscal,
+Thermometer 10C,,ASTM 10C; 0668543,INT/PET/CHE/T.41,Flash Point,100 - 360 °C,70;100;150;250  °C,Office Rak 1,107,1 Tahun,2026-04-15,2027-04-15,,THERMOMETER 10C_ASTM 10C-86_0668543_15APR2026_E15879-ENBPAT.pdf,PT. Eldepe,
+Thermometer 10C,,ASTM 10C;  668515,INT/PET/CHE/T.42,Flash Point,100 - 360 °C,70;100;150;250  °C,Office Rak 2,107,1 Tahun,2026-10-23,2027-10-23,,d,PT. Eldepe,
+Thermometer 10C,Thermometer (AMA),ASTM 10C-86; 1226073,INT/PET/CHE/T.43,Flash Point,100 - 360 °C,70;100;150;250  °C,Office Rak 2,107,1 Tahun,2025-03-06,2026-03-06,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 10C,Brand,ASTM 10C-86; 1226077,INT/PET/CHE/T.44,Flash Point,90-370 °C,100; 150; 200; 250; 300 °C,Office Rak 1,107,1 Tahun,2025-08-04,2026-08-04,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 11C,LWS,ASTM 11C-86; 13186,INT/PET/CHE/T.45,Flash Point,0 - 400°C,100; 150; 200; 250; 300 °C,Office Rak 1,107,1 Tahun,2026-04-15,2027-04-15,,THERMOMETER 11C_ASTM 11C-86_13186_15APR2026_E15907-ENBPAT.pdf,PT. Eldepe,
+Thermometer 11C,Ludwig Schneider (LWS),ASTM 11C-86; 12383,INT/PET/CHE/T.46,Flash Point,0 - 400°C,80;125;200;250;300 °C,Office Rak 1,107,1 Tahun,2025-08-04,2026-08-04,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 11C,LSW,ASTM 11C-86; 0953905,INT/PET/CHE/T.47,Flash Point,-102-200 °C,100; 120; 150; 180; 200 °C,PETCHEM,107,1 Tahun,2025-05-14,2026-05-14,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 11C,LSW,ASTM 11C-86;13196,INT/PET/CHE/T.48,Flash Point,-6+400°C,100; 120; 150; 180; 200 °C,Office,107,1 Tahun,2026-02-04,2027-02-04,PT Eldepe,Thermometer 11C-86_LSW_13196_INT_PET_CHE_T.48 - EKI - 260096 I.pdf,PT. Eldepe,
+Thermometer 12C,Thermometer (LWS) ,ASTM 12C-86; IP58C/-,INT/PET/CHE/T.49,"Specific Gravity, Density",25-85 °C,"35,45,55,65,75 °C",PETCHEM,107,1 Tahun,2026-04-21,2027-04-21,,THERMOMETER 12 C_INT-PET-CHE-T-49_21APR2026_EKI - 260380 L.pdf,PT. Eldepe,
+Thermometer S12C,Alla France,ASTM S12C; 30120066 ,INT/PET/CHE/T.50,"Specific Gravity, Density",-20-102 °C,"20,35,40,50,60 °C",PETCHEM,107,1 Tahun,2025-08-21,2026-08-21,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer S12C,Alla France,ASTM S12C; 33090351,INT/PET/CHE/T.51,"Specific Gravity, Density",-20-102 °C,20; 35; 40; 50; 60,Office,107,1 Tahun,2026-06-22,2027-06-22,,,PT. Caltesys,
+Thermometer S12C,Alla France,ASTM S12C; 7031,,"Specific Gravity, Density",-20-102 °C,20; 35; 40; 50; 60,Office Rak 2,107,1 Tahun,2026-10-07,2027-10-07,,d,PT. Caltesys,
+Thermometer 12F,LWS,ASTM 12F; 21150,INT/PET/CHE/T.52,"Specific Gravity, Density",0-215 °F,"30, 39.5; 51.5; 59.25; 70,0 °F",PETCHEM,107,1 Tahun,2024-08-27,2025-08-27,,,PT. Caltesys,Needs Calibrate (Outdate)
+Thermometer S12F,Alla France,ASTM S 12F/IP 64F; 30070365,INT/PET/CHE/T.53,"Specific Gravity, Density",32-203 °F,32.00; 68.00; 122.00; 166.00; 199.98 F (Not Ok),PETCHEM,107,1 Tahun,2025-02-20,2026-02-20,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer ASTM 18F,Alla France,ASTM 18F ; 2750,INT/PET/CHE/T.54,RVP 100 deg F,94-108 °F,95; 98; 100; 102; 105  °F,Office Rak 2,107,1 Tahun,2026-04-21,2027-04-21,,THERMOMETER 18 F_2750_21APR2026_EKI - 260380 Z.pdf,PT. Eldepe,
+Thermometer 28C,AMA,ASTM 28C-86; 0679739,INT/PET/CHE/T.55,Viscosity 37.8,36.6 - 39.4 °C,37;38;39  °C,Office Rak 1,107,1 Tahun,2026-04-15,2027-04-15,,THERMOMETER 28 C_0679739_15APR2026_EKI - 260380 N.pdf,PT. Eldepe,
+Thermometer 28C,AMA,ASTM 28C-86; 1526,INT/PET/CHE/T.56,Viscosity 37.8,36.6 - 39.4 °C,37;38;39  °C,PETCHEM,107,1 Tahun,2025-08-21,2026-08-21,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 33C,LWS,ASTM 33C; 2876,INT/PET/CHE/T.57,Weathering Test,-38 - 42°C,"-3, -2 , -1 , 0 , 1 , 2 ,3 °C",PVT - Jadestone,106,1 Tahun,2024-08-30,2025-08-30,,,Proses PR,Needs Calibrate (Outdate)
+Thermometer 34C,LSW,ASTM 34 C;4795,INT/PET/CHE/T.58,Anilin,26 - 104°C,30; 50; 70; 80; 100 °C,Office Rak 1,107,1 Tahun,2026-04-21,2027-04-21,,THERMOMETER 34 C_4798_21APR2026_EKI - 260380 P.pdf,PT. Eldepe,
+Thermometer 34C (Pecah),LSW,ASTM 34 C;4427,INT/PET/CHE/T.59,Anilin,26 - 104°C,30; 50; 70; 80; 100 °C,PETCHEM,107,1 Tahun,2024-09-07,2025-09-07,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 34C,LSW,ASTM 34 C;5059,,Anilin,26 - 104°C,30; 50; 70; 80; 100 °C,Office Rak 2,107,1 Tahun,2026-04-21,2027-04-21,,d,PT. Eldepe,
+Thermometer 36C,LSW,ASTM 36 C; 1192,INT/PET/CHE/T.60,Titer Test,0 - 65°C,0;15;30;45;65°C,Office Rak 2,107,1 Tahun,2026-04-20,2027-04-20,,THERMOMETER 36 C_1192_21APR2026_EKI - 260380 Q.pdf,PT. Eldepe,
+Thermometer 36C,LWS,ASTM 36 C; 4859,INT/PET/CHE/T.61,Titer Test,0 - 65°C,0;15;30;45;65°C,PETCHEM,107,1 Tahun,2026-02-04,2027-02-04,PT Eldepe,Thermometer 36C_LWS_4859_INT_PET_CHE_T.61 - EKI - 260096 J.pdf,PT. Eldepe,
+Thermometer 39C,AMA,ASTM 39 C; 0272672,INT/PET/CHE/T.62,,48-102 °C,50; 70; 80; 100 °C,PETCHEM,107,1 Tahun,2025-02-20,2026-02-20,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 39C,AMA,ASTM 39 C; 0272666,INT/PET/CHE/T.62,,48-102 °C,50; 70; 80; 100 °C,Office Rak 2,107,1 Tahun,2026-11-09,2027-11-09,,d,PT. Eldepe,
+Thermometer 42C,LWS,ASTM 42 C; 1781,INT/PET/CHE/T.63,,95-255°C,100; 150; 180; 200 °C,Office Rak 2,107,1 Tahun,2026-02-04,2027-02-04,PT Eldepe,Thermometer 42C_LWS_1781_INT_PET_CHE_T.63 - EKI - 260096 K.pdf,PT. Eldepe,
+Thermometer 45C,LWS,ASTM 45C-86; 9996564,INT/PET/CHE/T.64,Viscosity 25,0-26. °C,24;25;26 °C,Office Rak 1,107,1 Tahun,2026-03-31,2027-03-31,,THERMOMETER 45 C - 86_9996564_31MAR2026_EKI - 260380 R.pdf,PT. Eldepe,
+Thermometer 45C,LWS,ASTM 45C-86; 3858,INT/PET/CHE/T.65,Viscosity 25,23.6 - 26.4 °C,24;25;26 °C,PETCHEM,107,1 Tahun,2025-08-21,2026-08-21,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 46C,LWS,ASTM 46C-86; 3434,INT/PET/CHE/T.66,kinematic viscosity,48.6 s/d 51.4,49; 50; 51 °C,Office Rak 2,107,1 Tahun,2026-04-21,2027-04-21,,THERMOMETER 46 C - 86_3434_21APR2026_EKI - 260380 S.pdf,PT. Eldepe,
+Thermometer 46C,AMA,ASTM 46C-86/0425831,INT/PET/CHE/T.67,Viscosity 50,49 - 51°C,49; 50; 51 °C,PETCHEM,107,1 Tahun,2026-02-04,2027-02-04,PT Eldepe,Thermometer 46C-86_AMA_0425831_INT_PET_CHE_T.67 - EKI - 260096 L.pdf,PT. Eldepe,
+Thermometer 47C,LWS,ASTM 47C-86; 3531,INT/PET/CHE/T.68,Viscosity 60,58.6 - 61.4 °C,59; 59.50; 60; 61 °C,Office,107,1 Tahun,2026-02-05,2027-02-05,,,PT. Eldepe,
+Thermometer 57C,LWS,ASTM 57C-86; 4093,INT/PET/CHE/T.69,,-20-50 °C,"25 , 27 , 29 , 31 ,32 °C",PVT - Jadestone,106,1 Tahun,NaN,,,,PT. Eldepe,
+Thermometer 88C,Thermometer (LWS),ASTM 88C-86; 2549,INT/PET/CHE/T.70,Flash Point,60-180°C,40; 60; 80; 100; 150; 180°C,Office,107,1 Tahun,2026-02-04,2027-02-04,PT Eldepe,Thermometer 88C-86_(LWS)_2549_INT_PET_CHE_T.70 - EKI - 260096 M.pdf,PT. Eldepe,
+Thermometer 88C,Thermometer (LWS),ASTM 88C-86; 2578,INT/PET/CHE/T.71,Flash Point,60-180°C,40; 70; 120; 150; 180°C,PETCHEM,107,1 Tahun,2025-08-21,2026-08-21,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 88C,LSW,ASTM 88C-86; 2599,INT/PET/CHE/T.72,Flash Point,60-180°C,"60, 70, 120, 180°C",Office Rak 2,107,1 Tahun,2026-04-21,2027-04-21,,THERMOMETER 88 C_ASTM 88 C - 86_2599_21APR2026_EKI - 260380 W.pdf,PT. Eldepe,
+Thermometer 99C (rusak),AMA; Merc thal,ASTM 99C; 7711-2100,INT/PET/CHE/T.73,,,,PVT - Jadestone,106,1 Tahun,NaN,,,,Proses PR,
+Thermometer 114C,LWS,ASTM 114C/86;7446,INT/PET/CHE/T.74,Freezing Point,-80-20°C,-20;-1-;0;10;18 °C,Kulkas Petchem,107,1 Tahun,2025-05-13,2026-05-13,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 118C,LWS,ASTM 118C-86; 1405,INT/PET/CHE/T.75,Viscosity 30,28.6 - 31.4 °C,29; 30; 31°C,Office Rak 2,107,1 Tahun,2026-03-31,2027-03-31,,THERMOMETER 118 C_LWS_1405_31MAR2026_EKI - 260380 I.pdf,PT. Eldepe,
+Thermometer 120C,LWS,ASTM 120C-86; 10453,INT/PET/CHE/T.76,Viscosity,38.6 - 41.4 °C,40.8 °C,PETCHEM,107,1 Tahun,2024-12-01,2025-12-01,,,PT. Syscal,Needs Calibrate (Outdate)
+Thermometer 120C,LWS,ASTM 120C-86; 8896,INT/PET/CHE/T.77,Viscosity,38.6 - 41.4 °C,39.2; 40.1; 41.1 °C,Office Rak 3,107,1 Tahun,2025-02-18,2026-02-18,,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 120C,LWS,ASTM 120C-86; 9979,INT/PET/CHE/T.78,Viscosity,38.6 - 41.4 °C,"39,00; 39,50; 40,00; 40,50; 41,00 °C",Office Rak 1,107,1 Tahun,2026-04-21,2027-04-21,,THERMOMETER 120 C_9979_21APR2026_EKI - 260380 J.pdf,PT. Eldepe,
+Thermometer 120C,LWS,ASTM 120C-86; 9491,INT/PET/CHE/T.79,Viscosity,38.6 - 41.4 °C,39; 39.5; 40; 40.5; 41 °C,Office Rak 2,107,1 Tahun,2026-10-07,2027-10-07,,d,PT. Eldepe,
+Thermometer 121 C,LWS,ASTM 121C;9497,INT/PET/CHE/T.80,Kinematic Viscosity,101.4 °C,100; 101 °C,Office Rak 2,107,1 Tahun,2026-04-21,2027-04-21,,THERMOMETER 121 C_9497_21APR2026_EKI - 260380 K.pdf,PT. Eldepe,
+Thermometer 121 C,,ASTM 121C-86; 1366120,INT/PET/CHE/T.81,Viscosity,100 °C,100; 101 °C,Office Rak 2,107,1 Tahun,2026-10-07,2027-10-07,,d,PT. Eldepe,
+Thermometer 121 C,LWS,ASTM 121C-86; 0724280,INT/PET/CHE/T.82,Viscosity,100 °C,100; 101 °C,PETCHEM,107,1 Tahun,2026-02-03,2027-02-03,,,PT. Eldepe,
+Thermometer 121 C ,LSW,ASTM 121C-86; 8466,INT/PET/CHE/T.83,Viscosity,100 °C,"98,73; 99,31; 99,81; 100,32; 100,86°C",Office Rak 2,107,1 Tahun,2026-09-23,2027-09-23,,d,PT. Eldepe,
+Thermometer Digital,GE DRUCK,DPI 821;8210008645,,-,40-200oC,40;80;120;160;200 °C,PVT,106,2 Tahun,2024-12-24,2026-12-24,,,PT. Eldepe,Needs Calibrate
+Titrator,SI Analytics,Titroline 7000;10013260,,TBN,0-2000 mV,0;100;200;300;400;600;800;1000;1200 mV,OCM,110,1 Tahun,2025-06-02,2026-06-02,,,PT. Syscal,Needs Calibrate (Outdate)
+Exchange Unit,SI Analytics,TBN 4739/002094,,TBN,"0,5-10 mL",0.5;1;5;10 mL,OCM,110,1 Tahun,2025-06-02,2026-06-02,,,PT. Syscal,Needs Calibrate (Outdate)
+Exchange Unit,SI Analytics,D-82362 Weilheim;10037391,,TBN,1-10 mL,0.5;1;5;10 mL,OCM,110,1 Tahun,2024-05-08,2025-05-08,,,PT. Syscal,Needs Calibrate (Outdate)
+Tutwiller Boiling (Atas),N/A,N/A,,H2S,1-10 mL,1;5;10 mL,PVT,106,Lifetime,-,Lifetime,,,PT. Syscal,
+Tutwiller Boiling (Bawah),N/A,N/A,,H2S,1-10 mL,1;5;10 mL,PVT,106,Lifetime,-,Lifetime,,,PT. Syscal,
+Tutwiller Boiling (Tengah),N/A,N/A,,H2S,1-10 mL,20;50;90 mL,PVT,106,Lifetime,-,Lifetime,,,PT. Syscal,
+Viscometer automatic,Biolab,"Model : Viscol 20AS
+SN : VS25116AS",,Viscosity,40oC; 100oC,By Manufactured,OCM,110,1 Tahun,2025-05-01,2026-05-01,,,PT. Biolab,Needs Calibrate (Outdate)
+Viscobath A,Herzog,ITS 174 (INT/PET/CHE.06),,Kinematic Viscosity,104-212°F,104;212 °C,PETCHEM,107,1 Tahun,2025-09-25,2026-09-25,,,PT. Eldepe,Needs Calibrate (Outdate)
+Viscobath B,Fe,FXR-4,,Kinematic Viscosity,40-70°C,"40,50, 60, 70°C",PETCHEM,107,1 Tahun,2025-10-11,2026-10-11,,,PT. Eldepe,Needs Calibrate (Outdate)
+Visco Bath C,Tamson,TV2500/15T023,,Kinematic Viscosity,40-100 oC,"40,50 °C",PETCHEM,107,1 Tahun,2025-09-25,2026-09-25,,,PT. Eldepe,Needs Calibrate (Outdate)
+Waterbath ,B-ONE,DWB-6L-2H;160188,,Any,40-70°C,"40,50, 60°C",PETCHEM,107,1 Tahun,2024-02-02,2025-02-01,,,PT. Caltesys,Needs Calibrate (Outdate)
+Waterbath ,Memmert,N/A (INT/PET/CHE.25),,Any,40-80°C,"40, 60, 80 °C",PETCHEM,107,1 Tahun,2025-09-25,2026-09-25,,,PT. Eldepe,Needs Calibrate (Outdate)
+Waterbath ,Memmert,WNB 14/L422.0574,,Any,40-100 oC,"60, 80 °C",PETCHEM,107,1 Tahun,2025-07-08,2026-07-08,,,PT. Caltesys,Needs Calibrate (Outdate)
+Water Trap,IWAKI,,,,0-10 mL,"2 mL, 5 mL, 10 mL",PETCHEM,107,Lifetime,2024-07-01,Lifetime,,,PT. Eldepe,
+Weight Set (Anak Timbang),N/A,M1/7060,,M1,1 - 500 g,"1, 2, 2, 5, 10, 10, 20, 50, 100, 100, 200, 500 g",PVT,106,3 Tahun,2022-11-01,2025-10-31,,,PT. Syscal,Needs Calibrate (Outdate)
+Weight Set (Anak Timbang),N/A,F/01,,F1,1 mg - 100 gram,"1, 2, 2, 5, 10, 10, 20, 50, 100, 100, 200, 500 g",Geoscience,108,3 Tahun,2023-09-12,2026-09-11,,,PT. Sucofindo,Needs Calibrate (Outdate)
+Wheel Test Apparatus,Local,,,,,20; 50; 75; 100 rpm/50;90°C,PETCHEM,107,1 Tahun,2025-01-08,2026-01-08,,,PT. Eldepe,Needs Calibrate (Outdate)
+Wet Gas Meter,Sinagawa,541829,,-,"1L/Rev-Res. 0,2L","5,10,15,20L/Menit",PVT,106,2 Tahun,2026-02-19,2028-02-19,,WET GAS METER_SINAGAWA_SN_W-NK-0.5B_541830_LK-UP-02204.pdf,PT. Unilab,
+Wet Gas Meter,Sinagawa,542437,,-,0.5L /Rev-Res.,2.5 ; 5 ; 7.5 ; 10 L/menit,PETCHEM,107,2 Tahun,2026-03-04,2028-03-03,,WET GAS METER_SINAGAWA_SN_W-NK-0.5B_542437_LK-UP-02977.pdf,PT. Eldepe,
+Wet Gas Meter,Sinagawa,541830,,-,"1L/Rev-Res. 0,2L","5,10,15,20L/Menit",PETCHEM,107,2 Tahun,2026-02-26,2028-02-26,,,PT. Eldepe,
+Pressure Gauge Calibrator,GE Druck,DPI 615,,DPI 615,6000 psi,0; 600; 1200; 1800; 2400; 3000; 3600; 4200; 4800; 5400; 6000 psi,PVT,106,2 Tahun,2024-09-12,2026-09-12,,,PT. Certus Metrology,Needs Calibrate (Outdate)
+Recal MISP2 Probe,GE Druck,SN 0317-395011-A (1000 psig),,Panametric,-110 - 20 oC,,PVT,106,1 Tahun,2024-11-01,2025-11-01,,,PT. Jabbar Instrumindo,Needs Calibrate (Outdate)
+ViscoQC 300,Anton Paar,83401930,,Dynamic Viscosity ,Pt100 temperature sensor,By Manufactured,PETCHEM,107,1 Tahun,2025-05-19,2026-05-19,,,PT. Equiva ligand Indonesia,Needs Calibrate (Outdate)
+XRD,AERIS,DY 1083,,,,Internal Calibration / Verification,Geoscience,108,1 Tahun,2025-11-04,2026-11-04,,,Internal Verifikasi,Needs Calibrate (Outdate)
+Thermometer 34C,LSW,ASTM 34 C ; 5059,INT/PET/CHE/T.84,Anilin,26 - 104°C,30; 50; 70; 80; 100 °C,Pihak Kalibrasi,107,1 Tahun,2019-10-02,2020-10-01,,,PT. Eldepe,Needs Calibrate (Outdate)
+RVP Apparatus,Koehler,AMC 4396,,RVP,0 - 15 psi,"0 , 5 , 10 , 15",Medco Bangkanai,107,1 Tahun,2019-10-02,2020-10-01,PT. Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Water Bath,Griffin & George Ltd.,Tidak Jelas,PE000000020,BSW,30 - 100 C,"50 , 60 , 70 , 80",Medco Bangkanai,107,1 Tahun,2019-10-02,2020-10-01,PT. Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+BSW,SETA,1035432,Tidak Jelas,BSW,0 - 800 rcf,600 rcf,Medco Bangkanai,107,1 Tahun,2019-10-02,2020-10-01,PT. Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 12F,Alla France,3007 0308,,SG,-5 - 216 F,"30, 39.5; 51.5; 59.25; 70,0 °F",Medco Bangkanai,107,1 Tahun,2024-05-13,2025-05-13,PT. Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Hydrometer SG 0.750-0.800,Ludwig Scheider,15576190,,SG,0.750 - 0.800,0.755; 0.765; 0.775; 0.785; 0.795 sp.gr,Medco Bangkanai,107,3 Tahun,2022-11-17,2025-11-16,PT. Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 12F,Alla France,21200,,SG,-5 - 216 F,"30, 39.5; 51.5; 59.25; 70,0 °F",Medco Bangkanai,107,1 Tahun,2021-06-14,2022-06-14,PT. Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+RVP Water Bath,-,-,,RVP,Max 120F,100°F,Medco Bangkanai,107,1 Tahun,2019-10-02,2020-10-01,PT. Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Freezer/Cooler,RSA,CF100,,,-15 s/d -25 C,"-15 , -20 , -25",Medco Bangkanai,107,1 Tahun,2019-10-02,2020-10-01,PT. Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Hot Plate,Stuart,US152,16/042,,0-300 C,"90 , 100 , 110 , 120",Medco Bangkanai,107,1 Tahun,2019-10-02,2020-10-01,PT. Eldepe,,PT. Eldepe,Needs Calibrate (Outdate)
+Thermometer 5C,Alla France,ASTM 5C-86,24744,Pour Point,-30 s/d 50,-20;-10;0;18;36  °C,PVT - Jadestone,107,1 Tahun,baru,,PT Eldepe,,PT. Eldepe,
+,,,,,,,,,,,,,,,
+,,,,,,,,,,,,"Jakarta , March 3rd 2026",,,
+,,,,,,,,,Created By,,,Approved By,,,
+,,,,,,,,,NaN,,,NaN,,,
+,,,,,,,,,Muflih Sihabudin,,,Ulfahanny Rachsetya Sandy,,,
+,,,,,,,,,QAQC  Coordinator,,,Petroleum Chemistry Manager,,,

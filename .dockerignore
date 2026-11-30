@@ -1,0 +1,7 @@
+node_modules
+data/calibration-db.json
+data/uploads
+.git
+tests
+*.log
+.DS_Store

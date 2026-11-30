@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Petro Equipment — Sistem Manajemen Kalibrasi Laboratorium Petroleum</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Topbar -->
+    <header class="topbar no-print">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 3h6"/>
+              <path d="M10 3v6l-4.5 7.8A2 2 0 0 0 7.2 20h9.6a2 2 0 0 0 1.7-3.2L14 9V3"/>
+              <path d="M7.5 15h9"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Petro Equipment</h1>
+            <p class="brand-sub">Calibration, PM &amp; Asset Tracking · Petroleum Laboratory</p>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="date-control-group" title="Tanggal acuan untuk menentukan sisa masa berlaku, Outdate & Jatuh Tempo">
+            <label>
+              <span>Hari Ini</span>
+              <input type="date" id="todayDateInput" />
+            </label>
+            <label>
+              <span>Cutoff Jadwal</span>
+              <input type="date" id="refDateInput" />
+            </label>
+          </div>
+
+          <div class="topbar-actions">
+            <button class="btn btn-primary" id="btnAddEquipment">+ Tambah Alat</button>
+            <button class="btn btn-secondary" id="btnQuickScan">Scan Kode / QR</button>
+            <button class="btn btn-secondary" id="btnOpenImport">Import CSV</button>
+            <a class="btn btn-secondary" href="/api/export-csv" download>Export CSV</a>
+            <button class="btn btn-secondary" id="btnPrintReport">Cetak Laporan</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Menu Utama">
+        <button class="nav-tab active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-tab" data-tab="equipment">
+          Daftar Instrumen <span class="tab-badge" id="badgeTotalEq">0</span>
+        </button>
+        <button class="nav-tab" data-tab="scanner">
+          Scan HP &amp; Label QR
+        </button>
+        <button class="nav-tab" data-tab="planner">
+          Jadwal &amp; Vendor <span class="tab-badge badge-warn" id="badgeDueEq">0</span>
+        </button>
+        <button class="nav-tab" data-tab="audit">
+          Audit Data &amp; Riwayat <span class="tab-badge badge-danger" id="badgeAnomalies">0</span>
+        </button>
+        <button class="nav-tab" data-tab="report">Laporan Resmi</button>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- TAB: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Status Kalibrasi &amp; Kondisi Alat</h3>
+                <p class="card-sub">Evaluasi masa berlaku berdasarkan tanggal hari ini &amp; cutoff jadwal</p>
+              </div>
+            </div>
+            <div class="card-body" id="chartStatusDonut"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Distribusi Costcode &amp; Laboratorium</h3>
+                <p class="card-sub">Proporsi instrumen valid vs perlu kalibrasi per costcode</p>
+              </div>
+            </div>
+            <div class="card-body" id="chartCostcode"></div>
+          </div>
+
+          <div class="card card-span-2">
+            <div class="card-header">
+              <div>
+                <h3>Proyeksi Jadwal Kalibrasi Bulanan</h3>
+                <p class="card-sub">Beban kalibrasi dari backlog terlambat hingga jadwal mendatang</p>
+              </div>
+            </div>
+            <div class="card-body" id="chartMonthlyTimeline"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Antrean Vendor (Outdate &amp; Jatuh Tempo)</h3>
+                <p class="card-sub">Klik vendor untuk melihat daftar alat siap proses PR/PO</p>
+              </div>
+            </div>
+            <div class="card-body" id="chartVendors"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Prioritas &amp; Sisa Masa Kalibrasi</h3>
+                <p class="card-sub">Instrumen yang habis masa berlaku atau mendekati tanggal kalibrasi</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="btnViewAllOutdate">Lihat Semua &rarr;</button>
+            </div>
+            <div class="card-body urgent-list" id="urgentOutdateList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: EQUIPMENT LIST -->
+      <section id="tab-equipment" class="tab-panel">
+        <div class="card">
+          <div class="toolbar">
+            <div class="search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input type="search" id="searchInput" placeholder="Cari nama alat, brand, serial no, internal no, kode scan, tags pengujian, sertifikat, atau vendor..." />
+            </div>
+
+            <div class="filters-row">
+              <select id="filterStatus" aria-label="Filter Status">
+                <option value="all">Semua Status Kalibrasi</option>
+                <option value="needs_action">Perlu Kalibrasi (Outdate + Due)</option>
+                <option value="outdate">Needs Calibrate (Outdate)</option>
+                <option value="due">Needs Calibrate (Due)</option>
+                <option value="valid">Terkalibrasi / Valid</option>
+                <option value="lifetime">Lifetime</option>
+                <option value="daily">Daily Check</option>
+                <option value="broken">Rusak / Pecah</option>
+                <option value="unscheduled">Belum Terjadwal / Baru</option>
+                <option value="not_ok">Catatan Not Ok</option>
+                <option value="inactive">Tidak Dikalibrasi</option>
+              </select>
+
+              <select id="filterCondition" aria-label="Filter Kondisi Alat">
+                <option value="all">Semua Kondisi</option>
+                <option value="Baik">Baik</option>
+                <option value="Perlu Perawatan">Perlu Perawatan</option>
+                <option value="Rusak / Pecah">Rusak / Pecah</option>
+                <option value="Tidak Aktif">Tidak Aktif</option>
+              </select>
+
+              <select id="filterTag" aria-label="Filter Tags Pengujian">
+                <option value="all">Semua Tags Pengujian</option>
+              </select>
+
+              <select id="filterCostcode" aria-label="Filter Costcode">
+                <option value="all">Semua Costcode</option>
+              </select>
+
+              <select id="filterPosition" aria-label="Filter Posisi">
+                <option value="all">Semua Posisi / Lab</option>
+              </select>
+
+              <select id="filterVendor" aria-label="Filter Vendor">
+                <option value="all">Semua Pilihan Vendor</option>
+              </select>
+
+              <select id="filterFreq" aria-label="Filter Frekuensi">
+                <option value="all">Semua Frekuensi</option>
+              </select>
+
+              <button class="btn btn-ghost btn-sm" id="btnClearFilters">Reset Filter</button>
+            </div>
+
+            <div class="tag-cloud-bar" id="tagCloudBar"></div>
+          </div>
+
+          <div class="table-meta-bar">
+            <div id="tableResultSummary">Menampilkan 0 instrumen</div>
+            <div class="pagination-controls">
+              <label class="page-size-label">
+                Baris:
+                <select id="pageSizeSelect">
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                  <option value="9999">Semua</option>
+                </select>
+              </label>
+              <div class="page-buttons" id="pageButtons"></div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table" id="equipmentTable">
+              <thead>
+                <tr>
+                  <th class="col-thumb">Foto</th>
+                  <th data-sort="internalNo">Kode / Internal No.</th>
+                  <th data-sort="itemName">Item, Brand &amp; Tags</th>
+                  <th data-sort="condition">Kondisi &amp; Posisi</th>
+                  <th data-sort="plannedCalibrationDate">Masa Berlaku Kalibrasi</th>
+                  <th data-sort="pilihanVendor">Sertifikat &amp; File PM</th>
+                  <th data-sort="computedStatus">Status</th>
+                  <th class="col-actions">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="equipmentTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SCANNER & QR LABELS -->
+      <section id="tab-scanner" class="tab-panel">
+        <div class="scanner-layout">
+          <div class="card no-print">
+            <div class="card-header">
+              <div>
+                <h3>Scan QR / Barcode atau Ketik Kode Alat</h3>
+                <p class="card-sub">Bisa dipindai lewat kamera HP, scanner barcode USB, atau ketik kode alat (mis. <span class="mono">EQ-0001</span>, <span class="mono">INT/PET/CHE/T.01</span>)</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="scan-input-row">
+                <input type="search" id="scanCodeInput" placeholder="Ketik / scan kode alat, Internal No, atau Serial No..." autocomplete="off" />
+                <button class="btn btn-primary" id="btnDoLookup">Cari Alat</button>
+                <button class="btn btn-secondary" id="btnToggleCamera">Buka Kamera HP</button>
+              </div>
+
+              <div id="cameraPanel" class="camera-panel" hidden>
+                <video id="cameraVideo" playsinline muted autoplay></video>
+                <div class="camera-overlay">
+                  <span id="cameraStatusText">Arahkan kamera ke QR / Barcode pada sertifikat atau stiker alat...</span>
+                  <button class="btn btn-secondary btn-xs" id="btnStopCamera">Tutup Kamera</button>
+                </div>
+              </div>
+
+              <div class="lan-tip-box" id="lanTipBox"></div>
+
+              <div id="scanResultArea" class="scan-result-area"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header no-print">
+              <div>
+                <h3>Cetak Stiker Label QR &amp; Barcode</h3>
+                <p class="card-sub">Tempelkan pada instrumen atau dokumen sertifikat agar mudah di-scan lewat HP</p>
+              </div>
+              <div class="report-actions">
+                <select id="labelBatchCostcode">
+                  <option value="all">Pilih Batch (20 alat teratas)</option>
+                </select>
+                <button class="btn btn-primary btn-sm" id="btnPrintLabels">Cetak Stiker</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="labelSheetGrid" class="label-sheet-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PLANNER (VENDOR / MONTH) -->
+      <section id="tab-planner" class="tab-panel">
+        <div class="planner-header card">
+          <div class="planner-controls">
+            <div>
+              <h3>Perencanaan Kalibrasi &amp; Pengadaan Vendor</h3>
+              <p class="card-sub">Kelompokkan instrumen berdasarkan vendor atau bulan jatuh tempo untuk batch PR/PO</p>
+            </div>
+            <div class="segmented">
+              <button class="seg-btn active" data-planner="vendor">Grup per Vendor</button>
+              <button class="seg-btn" data-planner="month">Timeline Bulanan</button>
+            </div>
+          </div>
+          <div class="planner-filter-bar">
+            <label class="checkbox-label">
+              <input type="checkbox" id="plannerOnlyActionable" checked />
+              <span>Hanya tampilkan yang perlu kalibrasi (Outdate, Due, Baru, Belum Terjadwal)</span>
+            </label>
+          </div>
+        </div>
+        <div id="plannerContent" class="planner-grid"></div>
+      </section>
+
+      <!-- TAB: AUDIT & HISTORY -->
+      <section id="tab-audit" class="tab-panel">
+        <div class="audit-layout">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Audit Kualitas Data &amp; Kondisi Alat</h3>
+                <p class="card-sub">Temuan otomatis: alat rusak/pecah, sertifikat Not Ok, duplikat Internal No., dan tanggal kosong/NaN</p>
+              </div>
+              <span class="pill pill-danger" id="anomalyCountBadge">0 Temuan</span>
+            </div>
+            <div class="card-body" id="anomaliesContainer"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Log Riwayat Kalibrasi</h3>
+                <p class="card-sub">Catatan kalibrasi historis &amp; pembaruan terbaru</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="btnResetDemo" title="Kembalikan data ke CSV awal">Reset ke CSV Awal</button>
+            </div>
+            <div class="card-body" id="historyContainer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: OFFICIAL REPORT -->
+      <section id="tab-report" class="tab-panel">
+        <div class="card no-print report-toolbar">
+          <div>
+            <h3>Pratinjau Laporan Resmi QAQC</h3>
+            <p class="card-sub">Format siap cetak / simpan ke PDF sesuai dokumen standar Laboratorium Petroleum</p>
+          </div>
+          <div class="report-actions">
+            <select id="reportFilterStatus">
+              <option value="all">Semua Instrumen</option>
+              <option value="needs_action">Hanya Outdate &amp; Needs Calibrate</option>
+              <option value="outdate">Hanya Outdate</option>
+              <option value="valid">Hanya Valid / Terkalibrasi</option>
+            </select>
+            <select id="reportFilterCostcode">
+              <option value="all">Semua Costcode</option>
+            </select>
+            <button class="btn btn-secondary" id="btnEditMeta">Edit Header &amp; TTD</button>
+            <button class="btn btn-primary" id="btnTriggerPrint">Print / Save PDF</button>
+          </div>
+        </div>
+
+        <div class="official-report card" id="officialReportSheet"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: DETAIL INSTRUMENT -->
+  <div class="modal-backdrop" id="detailModal" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="detailModalTitle">Detail Instrumen</h2>
+          <p id="detailModalSub" class="modal-sub"></p>
+        </div>
+        <button class="btn-icon" data-close="detailModal" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+      <div class="modal-footer" id="detailModalFooter"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT INSTRUMENT -->
+  <div class="modal-backdrop" id="formModal" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
+      <div class="modal-header">
+        <h2 id="formModalTitle">Tambah Instrumen</h2>
+        <button class="btn-icon" data-close="formModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="equipmentForm">
+        <div class="modal-body form-grid">
+          <input type="hidden" name="id" />
+          <input type="hidden" name="photoUrl" id="formPhotoUrl" />
+          <input type="hidden" name="certificateFileUrl" id="formCertFileUrl" />
+
+          <!-- Foto Alat -->
+          <div class="span-2 upload-panel">
+            <div class="photo-preview-box" id="formPhotoPreview">
+              <span>Belum ada foto</span>
+            </div>
+            <div class="upload-panel-controls">
+              <span class="upload-title">Foto Instrumen</span>
+              <input type="file" id="photoFileInput" accept="image/*" />
+              <div class="card-sub">Unggah foto alat (JPG/PNG/WebP, maks 15MB) untuk identifikasi visual.</div>
+              <button type="button" class="btn btn-ghost btn-xs" id="btnClearPhoto" style="align-self:flex-start">Hapus Foto</button>
+            </div>
+          </div>
+
+          <label class="span-2">
+            <span>Item Name *</span>
+            <input type="text" name="itemName" required placeholder="Contoh: Balance, Thermometer 6C, GC..." />
+          </label>
+          <label>
+            <span>Brand</span>
+            <input type="text" name="brand" placeholder="Contoh: Mettler Toledo, Alla France" />
+          </label>
+          <label>
+            <span>Type / Serial No</span>
+            <input type="text" name="serialNo" placeholder="Contoh: ABS 204-S / 1128443491" />
+          </label>
+          <label>
+            <span>Internal No.</span>
+            <input type="text" name="internalNo" placeholder="Contoh: INT/PET/CHE/T.01" />
+          </label>
+          <label>
+            <span>Kode Scan / Barcode</span>
+            <input type="text" name="scanCode" placeholder="Otomatis dari Internal No. atau ID" />
+          </label>
+          <label>
+            <span>Kondisi Alat</span>
+            <select name="condition">
+              <option value="Baik">Baik</option>
+              <option value="Perlu Perawatan">Perlu Perawatan</option>
+              <option value="Rusak / Pecah">Rusak / Pecah</option>
+              <option value="Tidak Aktif">Tidak Aktif</option>
+            </select>
+          </label>
+          <label>
+            <span>Analisis</span>
+            <input type="text" name="analisis" placeholder="Contoh: Gravimetri, Pour Point, RVP" />
+          </label>
+          <label>
+            <span>Range</span>
+            <input type="text" name="range" placeholder="Contoh: 0 - 100 g, -80 - 20 °C" />
+          </label>
+          <label>
+            <span>Position (Status)</span>
+            <input type="text" name="position" list="positionOptions" placeholder="Contoh: PETCHEM, PVT, Office Rak 1" />
+            <datalist id="positionOptions"></datalist>
+          </label>
+          <label>
+            <span>Costcode</span>
+            <input type="text" name="costcode" list="costcodeOptions" placeholder="106 / 107 / 108 / 110" />
+            <datalist id="costcodeOptions"></datalist>
+          </label>
+          <label>
+            <span>Frekuensi Kalibrasi</span>
+            <input type="text" name="frekuensiKalibrasi" list="freqOptions" placeholder="1 Tahun / 2 Tahun / 3 Tahun / Lifetime" />
+            <datalist id="freqOptions">
+              <option value="1 Tahun"></option>
+              <option value="2 Tahun"></option>
+              <option value="3 Tahun"></option>
+              <option value="5 Tahun"></option>
+              <option value="Lifetime"></option>
+            </datalist>
+          </label>
+          <label class="span-2">
+            <span>Tags Pengujian (pisahkan dengan koma)</span>
+            <input type="text" name="tags" placeholder="Contoh: ASTM D445, Viscosity, Minyak Mentah, PVT" />
+          </label>
+          <label class="span-2">
+            <span>Calibration Point</span>
+            <textarea name="calibrationPoint" rows="2" placeholder="Titik kalibrasi, misal: 0.1 ; 1 ; 10 ; 100 g"></textarea>
+          </label>
+          <label>
+            <span>Last Calibration Date</span>
+            <input type="text" name="lastCalibrationDate" placeholder="YYYY-MM-DD / Daily / New" />
+          </label>
+          <label>
+            <span>Planned Calibration Date</span>
+            <input type="text" name="plannedCalibrationDate" placeholder="YYYY-MM-DD / Lifetime" />
+          </label>
+          <label>
+            <span>Vendor (Terakhir)</span>
+            <input type="text" name="vendor" list="vendorOptions" placeholder="Contoh: PT. Eldepe" />
+          </label>
+          <label>
+            <span>Pilihan Vendor</span>
+            <input type="text" name="pilihanVendor" list="vendorOptions" placeholder="Contoh: PT. Caltesys" />
+            <datalist id="vendorOptions"></datalist>
+          </label>
+          <label class="span-2">
+            <span>No Certificate</span>
+            <input type="text" name="noCertificate" id="formNoCertInput" placeholder="Nama file PDF atau nomor sertifikat" />
+          </label>
+          <div class="span-2 upload-inline-box">
+            <div>
+              <strong>Upload File Sertifikat Kalibrasi (PDF / Gambar)</strong>
+              <div class="card-sub" id="formCertFileStatus">Belum ada file terunggah</div>
+            </div>
+            <input type="file" id="formCertFileInput" accept=".pdf,image/*" />
+          </div>
+          <label class="span-2">
+            <span>Catatan Tambahan</span>
+            <textarea name="notes" rows="2" placeholder="Catatan kondisi alat atau tindak lanjut PR..."></textarea>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="formModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Instrumen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RECORD CALIBRATION -->
+  <div class="modal-backdrop" id="calibrateModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="calModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="calModalTitle">Catat Hasil Kalibrasi</h2>
+          <p id="calModalSub" class="modal-sub"></p>
+        </div>
+        <button class="btn-icon" data-close="calibrateModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="calibrateForm">
+        <div class="modal-body form-grid">
+          <input type="hidden" name="equipmentId" />
+          <input type="hidden" name="certificateFileUrl" id="calCertFileUrl" />
+          <label>
+            <span>Tanggal Kalibrasi *</span>
+            <input type="date" name="calibrationDate" required id="calDateInput" />
+          </label>
+          <label>
+            <span>Rencana Kalibrasi Berikutnya</span>
+            <input type="text" name="plannedNextDate" id="calNextDateInput" placeholder="Otomatis dari frekuensi atau YYYY-MM-DD" />
+          </label>
+          <label>
+            <span>Vendor Pelaksana</span>
+            <input type="text" name="vendor" list="vendorOptions" required />
+          </label>
+          <label>
+            <span>Hasil Kalibrasi</span>
+            <select name="result">
+              <option value="OK">OK (Lulus / Sesuai Standar)</option>
+              <option value="Not Ok">Not Ok (Perlu Tindak Lanjut)</option>
+            </select>
+          </label>
+          <label class="span-2">
+            <span>No / File Sertifikat</span>
+            <input type="text" name="noCertificate" id="calNoCertInput" placeholder="Contoh: CERTIFICATE_2026.pdf" />
+          </label>
+          <div class="span-2 upload-inline-box">
+            <div>
+              <strong>Upload File Sertifikat Kalibrasi</strong>
+              <div class="card-sub" id="calCertFileStatus">Pilih PDF / gambar sertifikat</div>
+            </div>
+            <input type="file" id="calCertFileInput" accept=".pdf,image/*" />
+          </div>
+          <label class="span-2">
+            <span>Catatan Kalibrasi</span>
+            <textarea name="notes" rows="2" placeholder="Catatan deviasi, koreksi, atau keterangan tambahan"></textarea>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="calibrateModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan &amp; Perbarui Jadwal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORT CSV -->
+  <div class="modal-backdrop" id="importModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+      <div class="modal-header">
+        <h2 id="importModalTitle">Import Data CSV</h2>
+        <button class="btn-icon" data-close="importModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="importForm">
+        <div class="modal-body form-grid">
+          <label class="span-2">
+            <span>Pilih File CSV (.csv)</span>
+            <input type="file" id="csvFileInput" accept=".csv,text/csv" />
+          </label>
+          <label class="span-2">
+            <span>Atau Tempel Konten CSV</span>
+            <textarea id="csvTextInput" rows="6" placeholder="Tempel isi CSV dengan kolom Item Name, Brand, ..."></textarea>
+          </label>
+          <label class="span-2">
+            <span>Mode Import</span>
+            <select id="importModeSelect">
+              <option value="replace">Ganti seluruh database saat ini</option>
+              <option value="append">Tambahkan ke data yang sudah ada</option>
+            </select>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="importModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Proses Import</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT METADATA -->
+  <div class="modal-backdrop" id="metaModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="metaModalTitle">
+      <div class="modal-header">
+        <h2 id="metaModalTitle">Metadata &amp; Penandatangan Laporan</h2>
+        <button class="btn-icon" data-close="metaModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="metaForm">
+        <div class="modal-body form-grid">
+          <label class="span-2">
+            <span>Judul Dokumen</span>
+            <input type="text" name="title" required />
+          </label>
+          <label>
+            <span>Tahun Jadwal</span>
+            <input type="text" name="scheduleYear" />
+          </label>
+          <label>
+            <span>Tanggal Kota &amp; Dokumen</span>
+            <input type="text" name="locationDate" />
+          </label>
+          <label>
+            <span>Created By (Nama)</span>
+            <input type="text" name="createdByName" />
+          </label>
+          <label>
+            <span>Created By (Jabatan)</span>
+            <input type="text" name="createdByRole" />
+          </label>
+          <label>
+            <span>Approved By (Nama)</span>
+            <input type="text" name="approvedByName" />
+          </label>
+          <label>
+            <span>Approved By (Jabatan)</span>
+            <input type="text" name="approvedByRole" />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="metaModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Metadata</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
