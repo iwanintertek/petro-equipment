@@ -15,6 +15,12 @@ Aplikasi Manajemen Kalibrasi, Preventive Maintenance (PM), Kondisi Alat, & Pelac
 npm start
 ```
 
+## Deploy Produksi (Dokploy)
+- Build menggunakan `Dockerfile` di root repository; container listen di port `3000`.
+- Health check: `GET /health`.
+- Pasang volume persisten Dokploy ke `/app/data` agar database kalibrasi dan upload foto/sertifikat/PM bertahan saat redeploy.
+- Set domain `equipment.vector-intertek.web.id` pada service dengan target port `3000` dan HTTPS.
+
 ## Variabel Environment
 - `PORT` (default `3456`, di Docker `3000`)
 - `HOST` (default `0.0.0.0`)
