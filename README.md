@@ -19,3 +19,4 @@ npm start
 - `PORT` (default `3456`, di Docker `3000`)
 - `HOST` (default `0.0.0.0`)
 - `DATA_DIR` (default `./data`, di Docker `/app/data` untuk persistent volume)
+# deploy trigger
