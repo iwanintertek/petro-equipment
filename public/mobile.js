@@ -2,7 +2,7 @@ import {
   computeEquipmentStatus,
   computeCalibrationProgress,
   CONDITION_OPTIONS
-} from '/statusEngine.mjs';
+} from './statusEngine.mjs';
 import {
   esc,
   conditionClass,
@@ -11,7 +11,7 @@ import {
   createTagEditor,
   tagsByPopularity,
   todayIso
-} from '/ui-shared.js';
+} from './ui-shared.js';
 
 const RECENT_KEY = 'petro-m-recent';
 const RECENT_MAX = 10;
@@ -395,7 +395,7 @@ function loadJsQr() {
   if (window.jsQR) return Promise.resolve(window.jsQR);
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = '/vendor/jsQR.js';
+    s.src = new URL('./vendor/jsQR.js', import.meta.url).href;
     s.onload = () => resolve(window.jsQR);
     s.onerror = () => reject(new Error('Gagal memuat pemindai QR.'));
     document.head.appendChild(s);

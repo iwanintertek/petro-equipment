@@ -20,6 +20,9 @@ const dataDir = getDataDir();
 const uploadsDir = path.join(dataDir, 'uploads');
 const dbPath = path.join(dataDir, 'calibration-db.json');
 const PORT = Number(process.env.PORT) || 3456;
+// Changes on every start (= every deploy). HTML references assets under /v/<ASSET_VERSION>/,
+// so browsers and the CDN never keep serving a stale CSS/JS after a deploy.
+const ASSET_VERSION = Date.now().toString(36);
 const HOST = process.env.HOST || '0.0.0.0';
 
 const ALLOWED_UPLOAD_CATEGORIES = new Set(['photo', 'certificate', 'pm']);
@@ -232,7 +235,9 @@ function lookupEquipmentByCode(equipment, rawCode) {
 
 const server = http.createServer(async (req, res) => {
   const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const pathname = urlObj.pathname;
+  const versioned = /^\/v\/[\w-]+(?=\/)/.test(urlObj.pathname);
+  const pathname = versioned ? urlObj.pathname.replace(/^\/v\/[\w-]+/, '') : urlObj.pathname;
+  const assetCache = versioned ? 'public, max-age=31536000, immutable' : 'no-cache';
 
   try {
     if (pathname === '/health' && req.method === 'GET') {
@@ -482,11 +487,11 @@ const server = http.createServer(async (req, res) => {
 
     // Shared ES modules
     if (pathname === '/statusEngine.mjs' && req.method === 'GET') {
-      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': assetCache });
       return fs.createReadStream(path.join(__dirname, 'lib', 'statusEngine.mjs')).pipe(res);
     }
     if (pathname === '/qrCode.mjs' && req.method === 'GET') {
-      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': assetCache });
       return fs.createReadStream(path.join(__dirname, 'lib', 'qrCode.mjs')).pipe(res);
     }
 
@@ -521,9 +526,17 @@ const server = http.createServer(async (req, res) => {
     }
 
     const ext = path.extname(filePath).toLowerCase();
+    if (ext === '.html') {
+      const html = fs.readFileSync(filePath, 'utf8').replaceAll('__ASSET_V__', ASSET_VERSION);
+      res.writeHead(200, {
+        'Content-Type': MIME_TYPES[ext],
+        'Cache-Control': 'no-store'
+      });
+      return res.end(html);
+    }
     res.writeHead(200, {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': 'no-cache'
+      'Cache-Control': assetCache
     });
     fs.createReadStream(filePath).pipe(res);
   } catch (err) {

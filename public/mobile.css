@@ -247,6 +247,7 @@
 }
 
 .m-stat.tone-warning b { color: var(--gold-ink); }
+.m-stat.tone-repair b { color: var(--repair); }
 
 /* Sections & lists */
 .m-section-head {
@@ -590,11 +591,11 @@
 
 .m-cond-seg button.cond-baik .cond-dot { color: var(--success); }
 .m-cond-seg button.cond-rusak .cond-dot { color: var(--danger); }
-.m-cond-seg button.cond-perbaikan .cond-dot { color: var(--repair); }
+.m-cond-seg button.cond-perbaikan .cond-dot { color: var(--repair-dot); }
 
 .m-cond-seg button.is-active.cond-baik { background: var(--success-bg); border-color: var(--success); color: var(--success); }
 .m-cond-seg button.is-active.cond-rusak { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
-.m-cond-seg button.is-active.cond-perbaikan { background: var(--repair-bg); border-color: var(--repair); color: var(--repair); }
+.m-cond-seg button.is-active.cond-perbaikan { background: var(--repair-bg); border-color: var(--repair-dot); color: var(--repair); }
 
 .m-note {
   margin: 8px 0 0;

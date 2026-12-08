@@ -6,8 +6,8 @@ import {
   isIsoDate,
   FREQUENCY_OPTIONS,
   CONDITION_OPTIONS
-} from '/statusEngine.mjs';
-import { generateQrSvg, generateCode39Svg } from '/qrCode.mjs';
+} from './statusEngine.mjs';
+import { generateQrSvg, generateCode39Svg } from './qrCode.mjs';
 import {
   esc,
   conditionClass,
@@ -15,7 +15,7 @@ import {
   validityBarHtml,
   createTagEditor,
   tagsByPopularity
-} from '/ui-shared.js';
+} from './ui-shared.js';
 
 // Phones opening an old sticker link (/?code=...) go straight to the mobile view.
 (() => {
@@ -51,6 +51,7 @@ const state = {
   pageSize: 25,
   plannerMode: 'calendar',
   plannerOnlyActionable: true,
+  plannerVendor: '',
   calMonth: null,
   calSelectedDay: null,
   tagModalId: null,
@@ -160,6 +161,9 @@ const ICONS = {
   tag: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
   excel: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>'
 };
+
+const UNASSIGNED_VENDOR = 'Vendor Belum Ditentukan';
+const vendorOf = (eq) => (eq.pilihanVendor || eq.vendor || '').trim() || UNASSIGNED_VENDOR;
 
 function vendorExcelUrl(vendor = '') {
   const params = new URLSearchParams({
@@ -836,6 +840,7 @@ function stopCameraScanner() {
 
 /* ---------------- PLANNER (CALENDAR / VENDOR / MONTH) ---------------- */
 const MONTH_FMT = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const MONTH_SHORT_FMT = new Intl.DateTimeFormat('id-ID', { month: 'short', year: '2-digit', timeZone: 'UTC' });
 const DAY_FMT = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
@@ -859,7 +864,7 @@ function plannerItemHtml(item, { showDate = true } = {}) {
     <div class="planner-item">
       <div style="min-width:0">
         <div class="cell-title">${esc(item.itemName)} ${item.brand ? `<span class="muted-inline">· ${esc(item.brand)}</span>` : ''}</div>
-        <div class="cell-sub">${esc(item.internalNo || item.serialNo || item.id)} · CC ${esc(item.costcode || '-')} · ${esc(item.pilihanVendor || item.vendor || 'Vendor belum ditentukan')}${showDate ? ` · Plan ${esc(item.plannedCalibrationDate || '-')}` : ''}</div>
+        <div class="cell-sub">${esc(item.internalNo || item.serialNo || item.id)} · CC ${esc(item.costcode || '-')} · ${esc(vendorOf(item))}${showDate ? ` · Plan ${esc(item.plannedCalibrationDate || '-')}` : ''}</div>
       </div>
       <div class="planner-item-actions">
         ${statusPillHtml(item.statusObj, { compact: true })}
@@ -907,7 +912,7 @@ function renderPlannerCalendar(enriched, container) {
     const isSel = iso === state.calSelectedDay;
     const dow = (firstDow + d - 1) % 7;
     const events = items.slice(0, 3).map(e =>
-      `<span class="cal-ev tone-${calendarTone(e.statusObj.code)}" title="${esc(e.itemName)} — ${esc(e.statusObj.label)}">${esc(e.itemName)}</span>`
+      `<span class="cal-ev tone-${calendarTone(e.statusObj.code)}" title="${esc(e.itemName)} — ${esc(vendorOf(e))} — ${esc(e.statusObj.label)}">${esc(e.itemName)}</span>`
     ).join('');
     const dots = items.slice(0, 6).map(e => `<i class="cal-dot tone-${calendarTone(e.statusObj.code)}"></i>`).join('');
     cells.push(`
@@ -921,9 +926,36 @@ function renderPlannerCalendar(enriched, container) {
   while (cells.length % 7 !== 0) cells.push('<div class="cal-cell cal-blank"></div>');
 
   const selItems = state.calSelectedDay ? (byDay.get(state.calSelectedDay) || []) : monthItems;
+  const vendorCounts = new Map();
+  for (const it of selItems) vendorCounts.set(vendorOf(it), (vendorCounts.get(vendorOf(it)) || 0) + 1);
+  const vendorSummary = !state.plannerVendor && vendorCounts.size > 1
+    ? `<div class="cal-vendor-summary">
+        <span class="field-label">Per vendor</span>
+        ${[...vendorCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .map(([v, n]) => `<button type="button" class="vendor-chip" data-vendor-pick="${esc(v)}">${esc(v)} <b>${n}</b></button>`).join('')}
+      </div>`
+    : '';
   const sideTitle = state.calSelectedDay
     ? DAY_FMT.format(new Date(`${state.calSelectedDay}T00:00:00Z`))
     : `Semua jadwal ${MONTH_FMT.format(new Date(`${ym}-01T00:00:00Z`))}`;
+
+  let monthJump = '';
+  if (state.plannerVendor) {
+    const months = new Map();
+    for (const e of enriched) {
+      const p = e.plannedCalibrationDate;
+      if (isIsoDate(p)) months.set(p.slice(0, 7), (months.get(p.slice(0, 7)) || 0) + 1);
+    }
+    const list = [...months.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    monthJump = `
+      <div class="cal-months">
+        <span class="field-label">Jadwal ${esc(state.plannerVendor)}:</span>
+        ${list.length === 0 ? '<span class="card-sub">belum ada tanggal rencana</span>' : list.map(([mo, n]) => `
+          <button type="button" class="vendor-chip${mo === ym ? ' active' : ''}${mo < state.todayDate.slice(0, 7) ? ' is-past' : ''}" data-cal-jump="${mo}">
+            ${esc(MONTH_SHORT_FMT.format(new Date(`${mo}-01T00:00:00Z`)))} <b>${n}</b>
+          </button>`).join('')}
+      </div>`;
+  }
 
   container.innerHTML = `
     <div class="card cal-card">
@@ -939,12 +971,14 @@ function renderPlannerCalendar(enriched, container) {
           <button type="button" class="btn btn-secondary btn-xs" data-cal-today>Bulan Ini</button>
         </div>
         <div class="cal-stats">
+          ${state.plannerVendor ? `<span class="cal-vendor-tag">${esc(state.plannerVendor)}</span>` : ''}
           <span><b>${monthItems.length}</b> jadwal</span>
           <span class="tone-text-danger"><b>${countCode('outdate')}</b> outdate</span>
           <span class="tone-text-warning"><b>${countCode('due')}</b> due</span>
           ${backlog ? `<button type="button" class="cal-backlog" data-cal-backlog>${backlog} backlog sebelum bulan ini &rarr;</button>` : ''}
         </div>
       </div>
+      ${monthJump}
       <div class="cal-grid-head">${WEEKDAYS.map(w => `<span>${w}</span>`).join('')}</div>
       <div class="cal-grid">${cells.join('')}</div>
       <div class="cal-legend">
@@ -962,6 +996,7 @@ function renderPlannerCalendar(enriched, container) {
           <p class="card-sub">${selItems.length} alat${state.calSelectedDay ? ' · <button type="button" class="link-btn" data-cal-clear>tampilkan sebulan</button>' : ''}</p>
         </div>
       </div>
+      ${vendorSummary}
       <div class="cal-side-list">
         ${selItems.length === 0
           ? '<p class="card-sub empty-note">Tidak ada jadwal kalibrasi.</p>'
@@ -970,11 +1005,49 @@ function renderPlannerCalendar(enriched, container) {
     </div>`;
 }
 
-function renderPlanner(enriched) {
+function renderPlannerVendorFilter(enriched) {
+  const isCal = state.plannerMode === 'calendar';
+  // Counts follow what the current view shows: the displayed month in the calendar,
+  // otherwise the (optionally actionable-only) list.
+  const ym = state.calMonth || state.todayDate.slice(0, 7);
+  const scoped = isCal
+    ? enriched.filter(e => (e.plannedCalibrationDate || '').startsWith(ym))
+    : (state.plannerOnlyActionable ? enriched.filter(e => ACTIONABLE_CODES.includes(e.statusObj.code)) : enriched);
+  // Dropdown: each vendor's total (all scheduled months / whole list), so no vendor looks empty.
+  const totalPool = isCal ? enriched.filter(e => isIsoDate(e.plannedCalibrationDate))
+    : scoped;
+  const totals = new Map();
+  for (const e of enriched) totals.set(vendorOf(e), 0);
+  for (const e of totalPool) totals.set(vendorOf(e), totals.get(vendorOf(e)) + 1);
+  const all = new Map([...totals.keys()].map(k => [k, 0]));
+  for (const e of scoped) all.set(vendorOf(e), all.get(vendorOf(e)) + 1);
+
+  const v = state.plannerVendor;
+  const select = document.getElementById('plannerVendorSelect');
+  const names = [...totals.keys()].sort((a, b) => a.localeCompare(b));
+  select.innerHTML = `<option value="">Semua vendor (${totalPool.length} alat)</option>` +
+    names.map(n => `<option value="${esc(n)}"${n === v ? ' selected' : ''}>${esc(n)} — ${totals.get(n)} alat</option>`).join('');
+
+  const ranked = [...all.entries()].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  if (v && !ranked.some(([n]) => n === v)) ranked.unshift([v, 0]);
+  document.getElementById('plannerVendorChips').innerHTML =
+    (isCal ? `<span class="vendor-chips-label">${esc(MONTH_FMT.format(new Date(`${ym}-01T00:00:00Z`)))}:</span>` : '') +
+    `<button type="button" class="vendor-chip${v ? '' : ' active'}" data-vendor-pick="">Semua <b>${scoped.length}</b></button>` +
+    ranked.map(([n, c]) => `<button type="button" class="vendor-chip${n === v ? ' active' : ''}" data-vendor-pick="${esc(n)}">${esc(n)} <b>${c}</b></button>`).join('');
+
+  document.getElementById('plannerActionableWrap').hidden = isCal;
+  const btn = document.getElementById('btnExportVendorExcel');
+  btn.href = vendorExcelUrl(v);
+  btn.lastChild.textContent = v ? ` Excel ${v}` : ' Excel Semua Vendor';
+}
+
+function renderPlanner(enrichedAll) {
   const container = document.getElementById('plannerContent');
-  document.getElementById('btnExportVendorExcel').href = vendorExcelUrl();
-  document.getElementById('plannerFilterBar').hidden = state.plannerMode === 'calendar';
   document.querySelectorAll('.seg-btn[data-planner]').forEach(b => b.classList.toggle('active', b.dataset.planner === state.plannerMode));
+  renderPlannerVendorFilter(enrichedAll);
+  const enriched = state.plannerVendor
+    ? enrichedAll.filter(e => vendorOf(e) === state.plannerVendor)
+    : enrichedAll;
 
   if (state.plannerMode === 'calendar') {
     container.className = 'planner-calendar';
@@ -991,7 +1064,7 @@ function renderPlanner(enriched) {
   for (const e of items) {
     let key;
     if (state.plannerMode === 'vendor') {
-      key = e.pilihanVendor || e.vendor || 'Vendor Belum Ditentukan';
+      key = vendorOf(e);
     } else {
       if (isIsoDate(e.plannedCalibrationDate)) key = e.plannedCalibrationDate.slice(0, 7);
       else if ((e.plannedCalibrationDate || '').toLowerCase() === 'lifetime') key = 'Lifetime';
@@ -1569,6 +1642,17 @@ function switchTab(tabName) {
   if (tabName !== 'scanner') stopCameraScanner();
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tabName}`));
+  const activeBtn = document.querySelector(`.nav-tab[data-tab="${tabName}"] .nav-text`);
+  if (activeBtn) document.getElementById('pageTitle').textContent = activeBtn.textContent;
+  setSidebarOpen(false);
+}
+
+function setSidebarOpen(open) {
+  const sidebar = document.getElementById('sidebar');
+  if (!sidebar) return;
+  sidebar.classList.toggle('is-open', open);
+  document.getElementById('sidebarScrim').hidden = !open;
+  document.getElementById('btnSidebarToggle').setAttribute('aria-expanded', String(open));
 }
 
 function renderAll() {
@@ -1618,8 +1702,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (btn.dataset.tab === 'scanner') state.singleLabelId = null;
       switchTab(btn.dataset.tab);
       renderAll();
+      window.scrollTo({ top: 0 });
     });
   });
+  document.getElementById('btnSidebarToggle').addEventListener('click', () => {
+    setSidebarOpen(!document.getElementById('sidebar').classList.contains('is-open'));
+  });
+  document.getElementById('sidebarScrim').addEventListener('click', () => setSidebarOpen(false));
 
   document.getElementById('todayDateInput').addEventListener('change', (e) => {
     e.target.dataset.userEdited = '1';
@@ -1726,6 +1815,17 @@ document.addEventListener('DOMContentLoaded', async () => {
       renderAll();
     });
   });
+  document.getElementById('plannerVendorSelect').addEventListener('change', (e) => {
+    state.plannerVendor = e.target.value;
+    state.calSelectedDay = null;
+    renderAll();
+  });
+  document.getElementById('tab-planner').addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-vendor-pick]');
+    if (!pick) return;
+    state.plannerVendor = state.plannerVendor === pick.dataset.vendorPick ? '' : pick.dataset.vendorPick;
+    renderAll();
+  });
   document.getElementById('plannerOnlyActionable').addEventListener('change', (e) => {
     state.plannerOnlyActionable = e.target.checked;
     renderAll();
@@ -1735,6 +1835,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const nav = e.target.closest('[data-cal-nav]');
     if (nav) {
       state.calMonth = shiftMonth(state.calMonth || state.todayDate.slice(0, 7), Number(nav.dataset.calNav));
+      state.calSelectedDay = null;
+      renderAll();
+      return;
+    }
+    const jump = e.target.closest('[data-cal-jump]');
+    if (jump) {
+      state.calMonth = jump.dataset.calJump;
       state.calSelectedDay = null;
       renderAll();
       return;
@@ -1778,6 +1885,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    if (document.getElementById('sidebar').classList.contains('is-open')) {
+      setSidebarOpen(false);
+      return;
+    }
     const pop = document.getElementById('conditionPopover');
     if (!pop.hidden) {
       closeConditionPopover();
