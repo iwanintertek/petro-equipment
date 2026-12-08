@@ -13,6 +13,12 @@ import {
 } from '../lib/statusEngine.mjs';
 import { generateQrSvg, generateCode39Svg } from '../lib/qrCode.mjs';
 import { buildVendorPlanWorkbook } from '../lib/vendorPlanExport.mjs';
+import os from 'node:os';
+import path from 'node:path';
+import { buildXlsx } from '../lib/xlsxWriter.mjs';
+import { readXlsx, excelSerialToIso } from '../lib/xlsxReader.mjs';
+import { readSpreadsheet, extractRecords, planUpdate, applyUpdatePlan, normalizeDateValue } from '../lib/importer.mjs';
+import { createAuthStore } from '../lib/auth.mjs';
 
 const raw = fs.readFileSync(new URL('../data/raw_calibration.csv', import.meta.url), 'utf8');
 const parsed = parseCalibrationSpreadsheet(raw);
@@ -132,4 +138,64 @@ assert.equal((workbookXml.match(/<sheet /g) || []).length, wb.vendorCount + 1);
 const single = buildVendorPlanWorkbook(parsed, { refDate: '2026-12-31', todayDate: '2026-11-26', vendor: 'Vendor Belum Ditentukan' });
 assert.equal(single.vendorCount, 1);
 
-console.log('ALL UNIT CHECKS PASSED: 293 items, condition, tags, validity progress bar, QR/Barcode SVG, anomalies, CSV round-trip.');
+// ---------- Excel reader + update import ----------
+assert.equal(excelSerialToIso(46300), '2026-10-05');
+assert.equal(normalizeDateValue('15/03/2026'), '2026-03-15');
+assert.equal(normalizeDateValue('3 Mar 2026'), '2026-03-03');
+assert.equal(normalizeDateValue('5-Agu-25'), '2025-08-05');
+assert.equal(normalizeDateValue('Lifetime'), 'Lifetime');
+
+const db2 = JSON.parse(JSON.stringify(parsed));
+const target = db2.equipment.find(e => /\//.test(e.internalNo || '') && db2.equipment.filter(x => x.internalNo === e.internalNo).length === 1);
+const xbuf = buildXlsx([{
+  name: 'Data',
+  title: 'Judul',
+  columns: ['Kode Alat', 'Nama Alat', 'Kondisi', 'Tgl Kalibrasi', 'Masa Berlaku', 'Brand', 'Kolom Aneh'].map(header => ({ header })),
+  rows: [
+    [target.internalNo, target.itemName, 'progress perbaikan', '2026-10-05', '2 tahun', '', 'x'],
+    ['INT/BARU/1', 'Alat Baru', '', '2026-01-20', '1 Tahun', 'Merk', ''],
+    ['', '', 'Baik', '', '', '', '']
+  ]
+}]);
+assert.equal(readXlsx(xbuf)[0].rows.length >= 6, true);
+const extracted = extractRecords(readSpreadsheet({ filename: 'x.xlsx', buffer: xbuf }).rows);
+assert.deepEqual(extracted.unknownHeaders, ['Kolom Aneh']);
+const plan = planUpdate(db2, extracted, { addNew: true });
+assert.equal(plan.updates.length, 1);
+assert.equal(plan.additions.length, 1);
+const changed = Object.fromEntries(plan.updates[0].changes.map(c => [c.field, c.to]));
+assert.equal(changed.condition, 'Progress Perbaikan');
+assert.equal(changed.frekuensiKalibrasi, '2 Tahun');
+assert.equal(changed.plannedCalibrationDate, '2028-10-05');
+assert.equal('brand' in changed, false, 'blank cells must not clear data');
+const before = db2.equipment.length;
+applyUpdatePlan(db2, plan);
+assert.equal(db2.equipment.length, before + 1);
+assert.equal(db2.equipment.find(e => e.id === target.id).lastCalibrationDate, '2026-10-05');
+assert.equal(db2.history[0].notes, 'Diperbarui lewat import Excel');
+// Uploading the same file again changes nothing.
+assert.equal(planUpdate(db2, extracted, { addNew: true }).updates.length, 0);
+// Export → import round trip of the CSV produces no changes.
+const rt = planUpdate(parsed, extractRecords(readSpreadsheet({ csvText: serializeCalibrationSpreadsheet(parsed) }).rows));
+assert.equal(rt.updates.length, 0, JSON.stringify(rt.updates[0]));
+assert.equal(rt.additions.length, 0);
+
+// ---------- Auth ----------
+const authDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pe-auth-'));
+const authStore = createAuthStore(authDir);
+assert.equal(authStore.hasUsers(), false);
+assert.throws(() => authStore.createUser('ad', 'rahasia123'));
+assert.throws(() => authStore.createUser('admin', 'pendek'));
+authStore.createUser('admin', 'rahasia123');
+assert.equal(authStore.verifyPassword('admin', 'salah'), null);
+const user = authStore.verifyPassword('ADMIN', 'rahasia123');
+assert.ok(user);
+const { token } = authStore.issueToken(user);
+assert.equal(authStore.verifyToken(token).username, 'admin');
+assert.equal(authStore.verifyToken(token.slice(0, -2) + 'xx'), null);
+authStore.setPassword('admin', 'passwordbaru1');
+assert.equal(authStore.verifyToken(token), null, 'password change must end old sessions');
+assert.equal(createAuthStore(authDir).hasUsers(), true, 'accounts persist on disk');
+fs.rmSync(authDir, { recursive: true, force: true });
+
+console.log('ALL UNIT CHECKS PASSED: 293 items, condition, tags, validity progress bar, QR/Barcode SVG, anomalies, CSV round-trip, Excel update import, login.');

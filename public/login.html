@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#282F44" />
+  <meta name="robots" content="noindex" />
+  <title>Login — Petro Equipment</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/v/__ASSET_V__/styles.css" />
+  <link rel="stylesheet" href="/v/__ASSET_V__/login.css" />
+</head>
+<body class="login-page">
+  <main class="login-wrap">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3h6"/>
+            <path d="M10 3v6l-4.5 7.8A2 2 0 0 0 7.2 20h9.6a2 2 0 0 0 1.7-3.2L14 9V3"/>
+            <path d="M7.5 15h9"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Petro Equipment</h1>
+          <p>Calibration · PM · Asset Tracking</p>
+        </div>
+      </div>
+
+      <h2 id="loginTitle">Masuk</h2>
+      <p class="login-sub" id="loginSub">Masukkan username dan password Anda.</p>
+
+      <form id="loginForm" novalidate>
+        <label>
+          <span>Username</span>
+          <input type="text" name="username" id="loginUsername" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+        </label>
+        <label>
+          <span>Password</span>
+          <span class="pw-field">
+            <input type="password" name="password" id="loginPassword" autocomplete="current-password" required />
+            <button type="button" class="pw-toggle" data-toggle-pw="loginPassword" aria-label="Tampilkan password">Lihat</button>
+          </span>
+        </label>
+        <label id="confirmWrap" hidden>
+          <span>Ulangi Password</span>
+          <input type="password" name="confirm" id="loginConfirm" autocomplete="new-password" />
+        </label>
+        <p class="login-error" id="loginError" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary login-submit" id="loginSubmit">Masuk</button>
+      </form>
+    </div>
+    <p class="login-foot">Akses hanya untuk tim Petroleum Laboratory.</p>
+  </main>
+  <script type="module" src="/v/__ASSET_V__/login.js"></script>
+</body>
+</html>

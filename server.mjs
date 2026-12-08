@@ -13,6 +13,22 @@ import {
 } from './lib/statusEngine.mjs';
 import { seedDatabase, getDataDir } from './lib/seed.mjs';
 import { buildVendorPlanWorkbook } from './lib/vendorPlanExport.mjs';
+import { buildXlsx } from './lib/xlsxWriter.mjs';
+import {
+  readSpreadsheet,
+  rowsToCsv,
+  extractRecords,
+  planUpdate,
+  applyUpdatePlan,
+  summarizePlan
+} from './lib/importer.mjs';
+import {
+  createAuthStore,
+  parseCookies,
+  sessionCookie,
+  clearSessionCookie,
+  SESSION_COOKIE
+} from './lib/auth.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, 'public');
@@ -24,6 +40,42 @@ const PORT = Number(process.env.PORT) || 3456;
 // so browsers and the CDN never keep serving a stale CSS/JS after a deploy.
 const ASSET_VERSION = Date.now().toString(36);
 const HOST = process.env.HOST || '0.0.0.0';
+
+const auth = createAuthStore(dataDir);
+if (!auth.hasUsers() && process.env.APP_USERNAME && process.env.APP_PASSWORD) {
+  auth.createUser(process.env.APP_USERNAME, process.env.APP_PASSWORD);
+  console.log(`Created login account "${process.env.APP_USERNAME}" from APP_USERNAME/APP_PASSWORD.`);
+}
+
+// Reachable without logging in. Versioned /v/<ver>/ assets (CSS/JS, no data) are public too.
+const PUBLIC_PATHS = new Set([
+  '/health', '/login', '/icon.svg', '/manifest.webmanifest', '/favicon.ico',
+  '/api/auth/status', '/api/auth/login', '/api/auth/setup', '/api/auth/logout'
+]);
+
+function clientIp(req) {
+  return String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '')
+    .split(',')[0].trim();
+}
+
+function isHttps(req) {
+  return String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' || Boolean(req.socket.encrypted);
+}
+
+function safeNext(raw) {
+  const v = String(raw || '');
+  return v.startsWith('/') && !v.startsWith('//') && !v.startsWith('/login') ? v : '/';
+}
+
+function backupDb(reason) {
+  if (!fs.existsSync(dbPath)) return;
+  const dir = path.join(dataDir, 'backups');
+  fs.mkdirSync(dir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  fs.copyFileSync(dbPath, path.join(dir, `calibration-db-${stamp}-${reason}.json`));
+  const files = fs.readdirSync(dir).filter(f => f.startsWith('calibration-db-')).sort();
+  for (const f of files.slice(0, Math.max(0, files.length - 20))) fs.unlinkSync(path.join(dir, f));
+}
 
 const ALLOWED_UPLOAD_CATEGORIES = new Set(['photo', 'certificate', 'pm']);
 
@@ -240,6 +292,102 @@ const server = http.createServer(async (req, res) => {
   const assetCache = versioned ? 'public, max-age=31536000, immutable' : 'no-cache';
 
   try {
+    let currentUser = null;
+    if (!versioned && !PUBLIC_PATHS.has(pathname)) {
+      currentUser = auth.verifyToken(parseCookies(req.headers.cookie)[SESSION_COOKIE]);
+      if (!currentUser) {
+        if (pathname.startsWith('/api/') || pathname.startsWith('/uploads/')) {
+          return sendJson(res, 401, { error: 'Sesi berakhir. Silakan login kembali.', needLogin: true });
+        }
+        res.writeHead(302, {
+          Location: `/login?next=${encodeURIComponent(urlObj.pathname + urlObj.search)}`,
+          'Cache-Control': 'no-store'
+        });
+        return res.end();
+      }
+    }
+
+    // ---------- Auth ----------
+    if (pathname === '/api/auth/status' && req.method === 'GET') {
+      const user = auth.verifyToken(parseCookies(req.headers.cookie)[SESSION_COOKIE]);
+      return sendJson(res, 200, { needsSetup: !auth.hasUsers(), username: user ? user.username : null });
+    }
+
+    if ((pathname === '/api/auth/login' || pathname === '/api/auth/setup') && req.method === 'POST') {
+      const ip = clientIp(req);
+      const wait = auth.lockedFor(ip);
+      if (wait) return sendJson(res, 429, { error: `Terlalu banyak percobaan gagal. Coba lagi dalam ${Math.ceil(wait / 60)} menit.` });
+      const body = await readJsonBody(req);
+      let user;
+      if (pathname === '/api/auth/setup') {
+        if (auth.hasUsers()) return sendJson(res, 403, { error: 'Akun sudah dibuat. Silakan login.' });
+        try {
+          auth.createUser(body.username, body.password);
+        } catch (err) {
+          return sendJson(res, 400, { error: err.message });
+        }
+        user = auth.verifyPassword(body.username, body.password);
+      } else {
+        user = auth.verifyPassword(body.username, body.password);
+        if (!user) {
+          auth.recordFail(ip);
+          return sendJson(res, 401, { error: 'Username atau password salah.' });
+        }
+      }
+      auth.clearFails(ip);
+      const { token, maxAge } = auth.issueToken(user);
+      res.setHeader('Set-Cookie', sessionCookie(token, maxAge, isHttps(req)));
+      return sendJson(res, 200, { ok: true, username: user.username, next: safeNext(body.next) });
+    }
+
+    if (pathname === '/api/auth/logout' && req.method === 'POST') {
+      res.setHeader('Set-Cookie', clearSessionCookie(isHttps(req)));
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (pathname === '/api/auth/me' && req.method === 'GET') {
+      return sendJson(res, 200, { username: currentUser.username, users: auth.listUsers() });
+    }
+
+    if (pathname === '/api/auth/password' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      if (!auth.verifyPassword(currentUser.username, body.currentPassword)) {
+        return sendJson(res, 400, { error: 'Password lama salah.' });
+      }
+      try {
+        const user = auth.setPassword(currentUser.username, body.newPassword);
+        const { token, maxAge } = auth.issueToken(user);
+        res.setHeader('Set-Cookie', sessionCookie(token, maxAge, isHttps(req)));
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (pathname === '/api/auth/users' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      try {
+        auth.createUser(body.username, body.password);
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+      return sendJson(res, 201, { users: auth.listUsers() });
+    }
+
+    const userDel = pathname.match(/^\/api\/auth\/users\/([^/]+)$/);
+    if (userDel && req.method === 'DELETE') {
+      const name = decodeURIComponent(userDel[1]);
+      if (name.toLowerCase() === currentUser.username.toLowerCase()) {
+        return sendJson(res, 400, { error: 'Tidak bisa menghapus akun yang sedang dipakai.' });
+      }
+      try {
+        auth.deleteUser(name);
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+      return sendJson(res, 200, { users: auth.listUsers() });
+    }
+
     if (pathname === '/health' && req.method === 'GET') {
       return sendJson(res, 200, { ok: true, service: 'petro-equipment' });
     }
@@ -424,6 +572,101 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { meta: db.meta });
     }
 
+    if (pathname === '/api/import' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const mode = ['update', 'replace', 'append'].includes(body.mode) ? body.mode : 'update';
+      const buffer = body.fileBase64 ? Buffer.from(String(body.fileBase64), 'base64') : undefined;
+      if (!buffer && !String(body.csvText || '').trim()) return sendJson(res, 400, { error: 'Pilih file Excel/CSV atau tempel isi CSV.' });
+      let sheet;
+      try {
+        sheet = readSpreadsheet({ filename: String(body.filename || ''), buffer, csvText: buffer ? undefined : body.csvText });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+
+      if (mode === 'update') {
+        let plan;
+        try {
+          plan = planUpdate(ensureDb(), extractRecords(sheet.rows), { addNew: body.addNew !== false });
+        } catch (err) {
+          return sendJson(res, 400, { error: err.message });
+        }
+        const summary = { mode, sheetName: sheet.sheetName, ...summarizePlan(plan) };
+        if (body.dryRun) return sendJson(res, 200, { preview: summary });
+        if (plan.updates.length === 0 && plan.additions.length === 0) {
+          return sendJson(res, 200, { applied: { updatedCount: 0, addedCount: 0 }, preview: summary });
+        }
+        backupDb('before-update-import');
+        const db = ensureDb();
+        // Re-plan on the freshly loaded db so the apply matches what is stored now.
+        const freshPlan = planUpdate(db, extractRecords(sheet.rows), { addNew: body.addNew !== false });
+        const applied = applyUpdatePlan(db, freshPlan);
+        saveDb(db);
+        return sendJson(res, 200, { applied, preview: summary });
+      }
+
+      // replace / append use the positional QAQC layout (same as Export)
+      let parsed;
+      try {
+        parsed = parseCalibrationSpreadsheet(rowsToCsv(sheet.rows));
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+      if (body.dryRun) {
+        return sendJson(res, 200, { preview: { mode, sheetName: sheet.sheetName, totalRows: parsed.equipment.length } });
+      }
+      backupDb(`before-${mode}-import`);
+      const db = ensureDb();
+      if (mode === 'replace') {
+        saveDb(parsed);
+        return sendJson(res, 200, { applied: { replacedCount: parsed.equipment.length } });
+      }
+      let nextNum = 1;
+      for (const item of db.equipment) {
+        const m = String(item.id || '').match(/^EQ-(\d+)$/);
+        if (m) nextNum = Math.max(nextNum, parseInt(m[1], 10) + 1);
+      }
+      for (const item of parsed.equipment) {
+        const newId = `EQ-${String(nextNum++).padStart(4, '0')}`;
+        db.equipment.push({ ...item, id: newId, scanCode: item.internalNo || newId });
+      }
+      saveDb(db);
+      return sendJson(res, 200, { applied: { addedCount: parsed.equipment.length } });
+    }
+
+    if (pathname === '/api/export/database.xlsx' && req.method === 'GET') {
+      const db = ensureDb();
+      const headers = [
+        ['Item Name', 30], ['Brand', 16], ['Type/Serial No', 20], ['Internal No.', 20], ['Analisis', 22],
+        ['Range', 16], ['Calibration Point', 20], ['Position (Status)', 18], ['Costcode', 10],
+        ['Frekuensi Kalibrasi', 16], ['Last Calibration Date', 14], ['Planned Calibration Date', 14],
+        ['Vendor', 22], ['No Certificate', 22], ['Pilihan Vendor', 22], ['Status Calibrate', 16],
+        ['Kondisi', 16], ['Tags Analisis', 28], ['ID Sistem', 11]
+      ];
+      const rows = db.equipment.map(eq => [
+        eq.itemName, eq.brand, eq.serialNo, eq.internalNo, eq.analisis, eq.range, eq.calibrationPoint,
+        eq.position, eq.costcode, eq.frekuensiKalibrasi, eq.lastCalibrationDate, eq.plannedCalibrationDate,
+        eq.vendor, eq.noCertificate, eq.pilihanVendor, eq.statusCalibrate, eq.condition,
+        (eq.tags || []).join('|'), eq.id
+      ].map(v => v ?? ''));
+      const buffer = buildXlsx([{
+        name: 'Daftar Alat',
+        title: db.meta?.title || 'Daftar Alat',
+        subtitle: 'Edit lalu upload lewat Data → Import / Update Excel. Kolom "ID Sistem" jangan diubah. Tanggal: YYYY-MM-DD.',
+        columns: headers.map(([header, width]) => ({ header, width })),
+        rows,
+        autoFilter: true
+      }]);
+      const filename = `Database-Alat-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      res.writeHead(200, {
+        'Content-Type': MIME_TYPES['.xlsx'],
+        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Length': buffer.length,
+        'Cache-Control': 'no-store'
+      });
+      return res.end(buffer);
+    }
+
     if (pathname === '/api/import-csv' && req.method === 'POST') {
       const body = await readJsonBody(req);
       const csvText = String(body.csvText || '');
@@ -481,6 +724,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/reset' && req.method === 'POST') {
+      backupDb('before-reset');
       const db = seedDatabase();
       return sendJson(res, 200, db);
     }
@@ -514,8 +758,13 @@ const server = http.createServer(async (req, res) => {
     }
 
     // Static files
+    if (pathname === '/login' && auth.verifyToken(parseCookies(req.headers.cookie)[SESSION_COOKIE])) {
+      res.writeHead(302, { Location: safeNext(urlObj.searchParams.get('next')), 'Cache-Control': 'no-store' });
+      return res.end();
+    }
     const reqPath = pathname === '/' ? '/index.html'
       : (pathname === '/m' || pathname === '/m/') ? '/mobile.html'
+      : pathname === '/login' ? '/login.html'
       : pathname;
     const safePath = path.normalize(reqPath).replace(/^(\.\.(\/|\\|$))+/, '');
     const filePath = path.join(publicDir, safePath);

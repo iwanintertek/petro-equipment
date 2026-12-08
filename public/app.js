@@ -14,7 +14,8 @@ import {
   statusPillHtml,
   validityBarHtml,
   createTagEditor,
-  tagsByPopularity
+  tagsByPopularity,
+  redirectIfUnauthorized
 } from './ui-shared.js';
 
 // Phones opening an old sticker link (/?code=...) go straight to the mobile view.
@@ -110,6 +111,7 @@ async function api(url, options = {}) {
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
     ...options
   });
+  if (redirectIfUnauthorized(res)) throw new Error('Sesi berakhir, silakan login kembali.');
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
@@ -122,6 +124,7 @@ async function uploadFile(category, file) {
     headers: { 'Content-Type': file.type || 'application/octet-stream' },
     body: file
   });
+  if (redirectIfUnauthorized(res)) throw new Error('Sesi berakhir, silakan login kembali.');
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Gagal mengunggah file.');
   return data;
@@ -1695,6 +1698,273 @@ async function loadAndRender() {
   renderAll();
 }
 
+/* ---------------- IMPORT / UPDATE FROM EXCEL ---------------- */
+const importState = { preview: null, busy: false };
+
+function importMode() {
+  return document.querySelector('input[name="importMode"]:checked')?.value || 'update';
+}
+
+function resetImportModal(clearFile = false) {
+  importState.preview = null;
+  if (clearFile) {
+    document.getElementById('importFileInput').value = '';
+    document.getElementById('csvTextInput').value = '';
+  }
+  document.getElementById('importStepSetup').hidden = false;
+  document.getElementById('importStepPreview').hidden = true;
+  document.getElementById('importStepPreview').innerHTML = '';
+  document.getElementById('btnImportBack').hidden = true;
+  const btn = document.getElementById('btnImportSubmit');
+  btn.textContent = 'Cek Perubahan';
+  btn.disabled = false;
+  btn.classList.remove('btn-danger');
+  document.getElementById('importAddNewWrap').hidden = importMode() !== 'update';
+}
+
+async function fileToBase64(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+async function importPayload(dryRun) {
+  const file = document.getElementById('importFileInput').files?.[0];
+  const csvText = document.getElementById('csvTextInput').value;
+  const payload = { mode: importMode(), dryRun, addNew: document.getElementById('importAddNew').checked };
+  if (file) {
+    if (file.size > 7 * 1024 * 1024) throw new Error('File terlalu besar (maks 7 MB).');
+    payload.filename = file.name;
+    payload.fileBase64 = await fileToBase64(file);
+  } else if (csvText.trim()) {
+    payload.csvText = csvText;
+  } else {
+    throw new Error('Pilih file Excel/CSV terlebih dahulu.');
+  }
+  return payload;
+}
+
+function fmtImportValue(v) {
+  if (Array.isArray(v)) return v.length ? v.join(', ') : '(kosong)';
+  const s = String(v ?? '').trim();
+  return s || '(kosong)';
+}
+
+function renderImportPreview(p) {
+  const el = document.getElementById('importStepPreview');
+  const btn = document.getElementById('btnImportSubmit');
+  const sheetNote = p.sheetName ? ` dari sheet <b>${esc(p.sheetName)}</b>` : '';
+
+  if (p.mode !== 'update') {
+    const replace = p.mode === 'replace';
+    el.innerHTML = `
+      <div class="import-callout ${replace ? 'is-danger' : ''}">
+        <strong>${p.totalRows} alat</strong> terbaca${sheetNote}.
+        ${replace
+          ? 'Seluruh database akan <b>diganti</b>. Foto, sertifikat, dokumen PM dan riwayat kalibrasi yang ada sekarang akan hilang. Backup otomatis dibuat sebelum mengganti.'
+          : `Semua ${p.totalRows} baris akan ditambahkan sebagai alat baru, tanpa dicocokkan dengan data yang ada.`}
+      </div>`;
+    btn.textContent = replace ? `Ganti Database (${p.totalRows} alat)` : `Tambahkan ${p.totalRows} Alat`;
+    btn.classList.toggle('btn-danger', replace);
+    btn.disabled = p.totalRows === 0;
+    return;
+  }
+
+  const c = p.counts;
+  const updatesHtml = p.updates.map(u => `
+    <div class="import-item">
+      <div class="import-item-head">
+        <div class="cell-title">${esc(u.itemName)}</div>
+        <div class="cell-sub">Baris ${u.rowNum} · ${esc(u.internalNo || u.id)} · cocok lewat ${esc(u.matchedBy)}</div>
+      </div>
+      <ul class="import-changes">
+        ${u.changes.map(ch => `
+          <li>
+            <span class="import-field">${esc(ch.label)}${ch.auto ? ' <em>(otomatis)</em>' : ''}</span>
+            <span class="import-from">${esc(fmtImportValue(ch.from))}</span>
+            <span class="import-arrow" aria-hidden="true">&rarr;</span>
+            <span class="import-to">${esc(fmtImportValue(ch.to))}</span>
+          </li>`).join('')}
+      </ul>
+    </div>`).join('');
+
+  const moreNote = (shown, total) => total > shown ? `<p class="card-sub">…dan ${total - shown} lainnya.</p>` : '';
+
+  el.innerHTML = `
+    <p class="card-sub import-source">${p.totalRows} baris terbaca${sheetNote}.</p>
+    <div class="import-stats">
+      <div class="import-stat tone-warning"><b>${c.updates}</b><span>alat diperbarui</span></div>
+      <div class="import-stat tone-success"><b>${c.additions}</b><span>alat baru</span></div>
+      <div class="import-stat"><b>${p.unchanged}</b><span>tidak berubah</span></div>
+      <div class="import-stat ${c.skipped ? 'tone-danger' : ''}"><b>${c.skipped}</b><span>dilewati</span></div>
+    </div>
+    <div class="import-cols">
+      <span class="field-label">Kolom dikenali:</span>
+      ${p.columns.map(col => `<span class="tag-chip" title="${esc(col.header)}">${esc(col.label)}</span>`).join('')}
+      ${p.unknownHeaders.length ? `<p class="card-sub">Kolom diabaikan: ${p.unknownHeaders.map(h => esc(h)).join(', ')}</p>` : ''}
+    </div>
+    ${c.skipped ? `
+      <details class="import-section" open>
+        <summary>Baris yang dilewati (${c.skipped})</summary>
+        <ul class="import-skips">${p.skipped.map(sk => `<li><b>Baris ${sk.rowNum}</b> ${esc(sk.label || '')} — ${esc(sk.reason)}</li>`).join('')}</ul>
+        ${moreNote(p.skipped.length, c.skipped)}
+      </details>` : ''}
+    ${c.updates ? `
+      <details class="import-section" open>
+        <summary>Perubahan data (${c.updates} alat)</summary>
+        ${updatesHtml}
+        ${moreNote(p.updates.length, c.updates)}
+      </details>` : ''}
+    ${c.additions ? `
+      <details class="import-section" ${c.updates ? '' : 'open'}>
+        <summary>Alat baru (${c.additions})</summary>
+        <ul class="import-skips">${p.additions.map(a => `<li><b>Baris ${a.rowNum}</b> ${esc(a.itemName)} ${a.internalNo ? `· ${esc(a.internalNo)}` : ''}</li>`).join('')}</ul>
+        ${moreNote(p.additions.length, c.additions)}
+      </details>` : ''}
+    ${!c.updates && !c.additions ? '<div class="import-callout">Tidak ada perubahan. Data di file sama dengan database.</div>' : ''}
+  `;
+  const total = c.updates + c.additions;
+  btn.textContent = total ? `Simpan ${total} Perubahan` : 'Tidak Ada Perubahan';
+  btn.disabled = total === 0;
+}
+
+function bindImportModal() {
+  document.querySelectorAll('input[name="importMode"]').forEach(r => r.addEventListener('change', () => resetImportModal()));
+  document.getElementById('importFileInput').addEventListener('change', () => resetImportModal());
+  document.getElementById('btnImportBack').addEventListener('click', () => resetImportModal());
+
+  document.getElementById('importForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (importState.busy) return;
+    const btn = document.getElementById('btnImportSubmit');
+    const label = btn.textContent;
+    importState.busy = true;
+    btn.disabled = true;
+    btn.textContent = importState.preview ? 'Menyimpan…' : 'Memeriksa…';
+    try {
+      if (!importState.preview) {
+        const res = await api('/api/import', { method: 'POST', body: JSON.stringify(await importPayload(true)) });
+        importState.preview = res.preview;
+        document.getElementById('importStepSetup').hidden = true;
+        document.getElementById('importStepPreview').hidden = false;
+        document.getElementById('btnImportBack').hidden = false;
+        renderImportPreview(res.preview);
+        document.querySelector('#importModal .modal-body').scrollTop = 0;
+        return;
+      }
+      if (importState.preview.mode === 'replace' &&
+          !confirm('Yakin mengganti SELURUH database? Foto, sertifikat, dokumen PM dan riwayat akan hilang.')) {
+        btn.disabled = false;
+        btn.textContent = label;
+        return;
+      }
+      const res = await api('/api/import', { method: 'POST', body: JSON.stringify(await importPayload(false)) });
+      const a = res.applied || {};
+      const msg = importState.preview.mode === 'update'
+        ? `Tersimpan: ${a.updatedCount || 0} alat diperbarui, ${a.addedCount || 0} alat baru.`
+        : importState.preview.mode === 'replace'
+          ? `Database diganti: ${a.replacedCount || 0} alat.`
+          : `${a.addedCount || 0} alat ditambahkan.`;
+      closeModal('importModal');
+      resetImportModal(true);
+      toast(msg);
+      await loadAndRender();
+    } catch (err) {
+      toast(err.message, true);
+      btn.disabled = false;
+      btn.textContent = label;
+    } finally {
+      importState.busy = false;
+    }
+  });
+}
+
+/* ---------------- ACCOUNT ---------------- */
+let currentUsername = '';
+
+function renderUserList(users) {
+  document.getElementById('userList').innerHTML = users.map(u => `
+    <div class="user-row">
+      <span class="side-avatar" aria-hidden="true">${esc(u.username.slice(0, 1).toUpperCase())}</span>
+      <span class="user-name">${esc(u.username)}${u.username === currentUsername ? ' <em>(Anda)</em>' : ''}</span>
+      ${u.username === currentUsername ? '' : `<button type="button" class="btn btn-danger-ghost btn-xs" data-delete-user="${esc(u.username)}">Hapus</button>`}
+    </div>`).join('');
+}
+
+async function loadAccount() {
+  try {
+    const me = await api('/api/auth/me');
+    currentUsername = me.username;
+    document.getElementById('sideUsername').textContent = me.username;
+    document.getElementById('sideAvatar').textContent = me.username.slice(0, 1).toUpperCase();
+    document.getElementById('accountModalSub').textContent = `Login sebagai ${me.username}`;
+    renderUserList(me.users);
+  } catch {
+    /* api() already redirects to login on 401 */
+  }
+}
+
+function bindAccount() {
+  loadAccount();
+  document.getElementById('btnAccount').addEventListener('click', async () => {
+    await loadAccount();
+    openModal('accountModal');
+  });
+  document.getElementById('btnLogout').addEventListener('click', async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    location.href = '/login';
+  });
+  document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (f.newPassword.value !== f.confirmPassword.value) {
+      toast('Ulangi password baru tidak sama.', true);
+      return;
+    }
+    try {
+      await api('/api/auth/password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword: f.currentPassword.value, newPassword: f.newPassword.value })
+      });
+      f.reset();
+      toast('Password diganti. Perangkat lain yang memakai akun ini perlu login ulang.');
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+  document.getElementById('addUserForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      const res = await api('/api/auth/users', {
+        method: 'POST',
+        body: JSON.stringify({ username: f.username.value.trim(), password: f.password.value })
+      });
+      renderUserList(res.users);
+      toast(`Pengguna "${f.username.value.trim()}" ditambahkan.`);
+      f.reset();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+  document.getElementById('userList').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-delete-user]');
+    if (!b) return;
+    const name = b.dataset.deleteUser;
+    if (!confirm(`Hapus pengguna "${name}"? Ia tidak bisa login lagi.`)) return;
+    try {
+      const res = await api(`/api/auth/users/${encodeURIComponent(name)}`, { method: 'DELETE' });
+      renderUserList(res.users);
+      toast(`Pengguna "${name}" dihapus.`);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+}
+
 /* ---------------- EVENT BINDINGS ---------------- */
 document.addEventListener('DOMContentLoaded', async () => {
   document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -1729,6 +1999,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('btnOpenImport').addEventListener('click', () => {
     document.querySelectorAll('details.menu[open]').forEach(d => d.removeAttribute('open'));
+    resetImportModal(true);
     openModal('importModal');
   });
   document.getElementById('btnPrintReport').addEventListener('click', () => {
@@ -2082,26 +2353,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // Import CSV
-  document.getElementById('csvFileInput').addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    document.getElementById('csvTextInput').value = await file.text();
-  });
-
-  document.getElementById('importForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const csvText = document.getElementById('csvTextInput').value;
-    const mode = document.getElementById('importModeSelect').value;
-    try {
-      const res = await api('/api/import-csv', { method: 'POST', body: JSON.stringify({ csvText, mode }) });
-      closeModal('importModal');
-      toast(`Berhasil mengimpor ${res.importedCount} instrumen.`);
-      await loadAndRender();
-    } catch (err) {
-      toast(err.message, true);
-    }
-  });
+  // Import / update from Excel
+  bindImportModal();
+  bindAccount();
 
   // Edit Meta
   document.getElementById('btnEditMeta').addEventListener('click', () => {

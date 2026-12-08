@@ -56,6 +56,19 @@
       </nav>
 
       <div class="sidebar-foot">
+        <div class="side-account">
+          <span class="side-avatar" id="sideAvatar" aria-hidden="true">?</span>
+          <span class="side-account-name">
+            <small>Login sebagai</small>
+            <strong id="sideUsername">-</strong>
+          </span>
+          <button type="button" class="side-account-btn" id="btnAccount" title="Akun &amp; pengguna" aria-label="Akun dan pengguna">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          </button>
+          <button type="button" class="side-account-btn" id="btnLogout" title="Keluar" aria-label="Keluar">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          </button>
+        </div>
         <a class="side-mobile-btn" href="/m" title="Tampilan khusus HP dengan scan QR">
           <span class="side-mobile-icon" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
@@ -104,7 +117,8 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
               </summary>
               <div class="menu-list">
-                <button type="button" class="menu-item" id="btnOpenImport">Import CSV</button>
+                <button type="button" class="menu-item" id="btnOpenImport">Import / Update Excel</button>
+                <a class="menu-item" href="/api/export/database.xlsx" download>Export Excel (.xlsx)</a>
                 <a class="menu-item" href="/api/export-csv" download>Export CSV</a>
                 <button type="button" class="menu-item" id="btnPrintReport">Cetak Laporan</button>
               </div>
@@ -639,34 +653,112 @@
 
   <!-- MODAL: IMPORT CSV -->
   <div class="modal-backdrop" id="importModal" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
       <div class="modal-header">
-        <h2 id="importModalTitle">Import Data CSV</h2>
+        <div>
+          <h2 id="importModalTitle">Import / Update dari Excel</h2>
+          <p class="modal-sub">File .xlsx atau .csv. Data dicek dulu sebelum disimpan.</p>
+        </div>
         <button class="btn-icon" data-close="importModal" aria-label="Tutup">&times;</button>
       </div>
       <form id="importForm" class="modal-form">
-        <div class="modal-body form-grid">
-          <label class="span-2">
-            <span>Pilih File CSV (.csv)</span>
-            <input type="file" id="csvFileInput" accept=".csv,text/csv" />
-          </label>
-          <label class="span-2">
-            <span>Atau Tempel Konten CSV</span>
-            <textarea id="csvTextInput" rows="6" placeholder="Tempel isi CSV dengan kolom Item Name, Brand, ..."></textarea>
-          </label>
-          <label class="span-2">
-            <span>Mode Import</span>
-            <select id="importModeSelect">
-              <option value="replace">Ganti seluruh database saat ini</option>
-              <option value="append">Tambahkan ke data yang sudah ada</option>
-            </select>
-          </label>
+        <div class="modal-body">
+          <div id="importStepSetup" class="form-grid">
+            <div class="span-2 import-modes" role="radiogroup" aria-label="Mode import">
+              <label class="import-mode">
+                <input type="radio" name="importMode" value="update" checked />
+                <span>
+                  <strong>Update data (disarankan)</strong>
+                  <small>Cocokkan tiap baris dengan alat yang sudah ada (ID Sistem / Internal No. / Serial No.), lalu perbarui kolom yang berubah. Foto, sertifikat, dokumen PM &amp; riwayat tetap aman.</small>
+                </span>
+              </label>
+              <label class="import-mode">
+                <input type="radio" name="importMode" value="append" />
+                <span>
+                  <strong>Tambahkan semua sebagai alat baru</strong>
+                  <small>Semua baris dimasukkan sebagai alat baru, tanpa dicocokkan.</small>
+                </span>
+              </label>
+              <label class="import-mode import-mode-danger">
+                <input type="radio" name="importMode" value="replace" />
+                <span>
+                  <strong>Ganti seluruh database</strong>
+                  <small>Semua data diganti isi file. Foto, sertifikat, dokumen PM &amp; riwayat ikut hilang (backup otomatis tetap dibuat).</small>
+                </span>
+              </label>
+            </div>
+            <label class="span-2">
+              <span>File Excel / CSV</span>
+              <input type="file" id="importFileInput" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" />
+            </label>
+            <label class="checkbox-label span-2" id="importAddNewWrap">
+              <input type="checkbox" id="importAddNew" checked />
+              <span>Tambahkan alat yang belum terdaftar sebagai alat baru</span>
+            </label>
+            <div class="span-2 import-hint">
+              <strong>Tips:</strong> download dulu lewat <a href="/api/export/database.xlsx" download>Data &rarr; Export Excel</a>, edit di Excel, lalu upload di sini. Judul kolom dikenali otomatis (urutan kolom bebas). Sel kosong <b>tidak</b> menghapus data lama.
+            </div>
+            <details class="span-2 import-paste">
+              <summary>Atau tempel isi CSV</summary>
+              <textarea id="csvTextInput" rows="5" placeholder="Tempel isi CSV dengan baris judul kolom (Item Name, Internal No., ...)"></textarea>
+            </details>
+          </div>
+          <div id="importStepPreview" hidden></div>
         </div>
         <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btnImportBack" hidden>Kembali</button>
           <button type="button" class="btn btn-secondary" data-close="importModal">Batal</button>
-          <button type="submit" class="btn btn-primary">Proses Import</button>
+          <button type="submit" class="btn btn-primary" id="btnImportSubmit">Cek Perubahan</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ACCOUNT & USERS -->
+  <div class="modal-backdrop" id="accountModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="accountModalTitle">Akun &amp; Pengguna</h2>
+          <p class="modal-sub" id="accountModalSub"></p>
+        </div>
+        <button class="btn-icon" data-close="accountModal" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="passwordForm" class="form-grid account-block">
+          <div class="form-section span-2">Ganti Password</div>
+          <label class="span-2">
+            <span>Password Lama</span>
+            <input type="password" name="currentPassword" autocomplete="current-password" required />
+          </label>
+          <label>
+            <span>Password Baru (min. 8 karakter)</span>
+            <input type="password" name="newPassword" autocomplete="new-password" minlength="8" required />
+          </label>
+          <label>
+            <span>Ulangi Password Baru</span>
+            <input type="password" name="confirmPassword" autocomplete="new-password" minlength="8" required />
+          </label>
+          <div class="span-2"><button type="submit" class="btn btn-dark btn-sm">Simpan Password</button></div>
+        </form>
+
+        <div class="form-grid account-block">
+          <div class="form-section span-2">Pengguna yang Bisa Login</div>
+          <div class="span-2" id="userList"></div>
+        </div>
+        <form id="addUserForm" class="form-grid account-block">
+          <div class="form-section span-2">Tambah Pengguna</div>
+          <label>
+            <span>Username</span>
+            <input type="text" name="username" autocomplete="off" autocapitalize="none" spellcheck="false" required />
+          </label>
+          <label>
+            <span>Password (min. 8 karakter)</span>
+            <input type="password" name="password" autocomplete="new-password" minlength="8" required />
+          </label>
+          <div class="span-2"><button type="submit" class="btn btn-dark btn-sm">Tambah Pengguna</button></div>
+        </form>
+      </div>
     </div>
   </div>
 

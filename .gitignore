@@ -5,3 +5,5 @@ data/uploads/
 *.log
 .env*
 !.env.example
+data/auth.json
+data/backups/

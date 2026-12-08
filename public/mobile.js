@@ -10,7 +10,8 @@ import {
   validityBarHtml,
   createTagEditor,
   tagsByPopularity,
-  todayIso
+  todayIso,
+  redirectIfUnauthorized
 } from './ui-shared.js';
 
 const RECENT_KEY = 'petro-m-recent';
@@ -52,6 +53,7 @@ async function api(url, options = {}) {
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
     ...options
   });
+  if (redirectIfUnauthorized(res)) throw new Error('Sesi berakhir, silakan login kembali.');
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
@@ -527,6 +529,11 @@ function bindEvents() {
   $('mBack').addEventListener('click', () => {
     if (history.length > 1) history.back();
     else go('#/scan');
+  });
+  $('mLogout').addEventListener('click', async () => {
+    if (!confirm('Keluar dari aplikasi?')) return;
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    location.href = '/login?next=/m';
   });
   $('mRefresh').addEventListener('click', async () => {
     try {

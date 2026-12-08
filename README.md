@@ -14,6 +14,9 @@ Aplikasi Manajemen Kalibrasi, Preventive Maintenance (PM), Kondisi Alat, & Pelac
 - Pilihan masa berlaku: 6 Bulan, 1–5 Tahun, Lifetime, Belum Bisa Dikalibrasi (tanggal rencana dihitung otomatis)
 - Kalender jadwal kalibrasi & download Excel (.xlsx) rencana kalibrasi per vendor
 - **Mode HP** (`/m`): scan QR via kamera HP, ubah kondisi, kelola tag, daftar alat yang perlu aksi. Kamera membutuhkan HTTPS.
+- **Import / Update dari Excel** (.xlsx/.csv): mode *Update data* mencocokkan baris dengan alat yang ada (ID Sistem → Internal No. → Serial No.), menampilkan pratinjau perubahan, lalu hanya mengubah kolom yang berbeda. Sel kosong tidak menghapus data; foto, sertifikat, PM & riwayat tetap. Judul kolom dikenali otomatis. Export Excel di menu Data adalah template terbaik.
+- Backup otomatis database ke `DATA_DIR/backups/` (20 terakhir) sebelum setiap import dan reset.
+- **Login**: semua halaman & API butuh login (cookie sesi 30 hari). Akun pertama dibuat di halaman `/login` saat belum ada akun, atau lewat env `APP_USERNAME`/`APP_PASSWORD`. Kelola password & pengguna lewat ikon roda gigi di sidebar. Akun disimpan di `DATA_DIR/auth.json` (hash scrypt).
 
 ## Menjalankan Secara Lokal
 ```bash
@@ -31,4 +34,5 @@ npm test   # unit checks
 - `PORT` (default `3456`, di Docker `3000`)
 - `HOST` (default `0.0.0.0`)
 - `DATA_DIR` (default `./data`, di Docker `/app/data` untuk persistent volume)
+- `APP_USERNAME` / `APP_PASSWORD` (opsional): membuat akun login pertama saat start bila belum ada akun
 # deploy trigger

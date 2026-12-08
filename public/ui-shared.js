@@ -1,5 +1,13 @@
 /* Shared UI helpers for desktop (app.js) and mobile (mobile.js). */
 
+/** Sends the browser to the login page when the session has expired. Returns true if so. */
+export function redirectIfUnauthorized(res) {
+  if (res.status !== 401) return false;
+  const here = location.pathname + location.search + location.hash;
+  location.href = `/login?next=${encodeURIComponent(here)}`;
+  return true;
+}
+
 export function esc(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')

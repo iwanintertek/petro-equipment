@@ -3046,3 +3046,355 @@ select {
   border-color: var(--danger-border);
   color: var(--danger);
 }
+
+/* ---------------------------------------------------------
+   Import / update from Excel
+   --------------------------------------------------------- */
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-danger:hover {
+  background: #B23434;
+}
+
+.import-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-grid .import-mode {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.import-mode input {
+  margin-top: 3px;
+  accent-color: var(--navy);
+}
+
+.import-mode strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+.import-mode small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.import-mode:has(input:checked) {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.import-mode-danger:has(input:checked) {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.form-grid .checkbox-label[hidden],
+#importStepSetup[hidden],
+#importStepPreview[hidden] {
+  display: none;
+}
+
+.import-hint {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+.import-paste summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.import-paste textarea {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.import-source {
+  margin: 0 0 12px;
+}
+
+.import-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.import-stat {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.import-stat b {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.import-stat span {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.import-stat.tone-warning b { color: var(--warning); }
+.import-stat.tone-success b { color: var(--success); }
+.import-stat.tone-danger b { color: var(--danger); }
+
+.import-cols {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+
+.import-cols .field-label {
+  margin-right: 4px;
+}
+
+.import-cols .card-sub {
+  width: 100%;
+  margin: 4px 0 0;
+}
+
+.import-section {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.import-section > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  background: var(--surface-subtle);
+}
+
+.import-section > .card-sub {
+  padding: 0 14px 10px;
+}
+
+.import-item {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.import-changes {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.import-changes li {
+  display: grid;
+  grid-template-columns: 170px minmax(0, max-content) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  font-size: 0.8rem;
+}
+
+.import-field {
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.import-field em {
+  font-weight: 500;
+  color: var(--gold-ink);
+}
+
+.import-from {
+  color: var(--danger);
+  text-decoration: line-through;
+  text-decoration-color: rgba(204, 65, 65, 0.4);
+  word-break: break-word;
+}
+
+.import-to {
+  color: var(--success);
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.import-arrow {
+  color: var(--ink-muted);
+}
+
+.import-skips {
+  margin: 0;
+  padding: 8px 14px 10px 30px;
+  font-size: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.import-callout {
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.import-callout.is-danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: #8E2A2A;
+}
+
+@media (max-width: 640px) {
+  .import-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .import-changes li {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .import-field {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------------------------------------------------------
+   Account (sidebar + modal)
+   --------------------------------------------------------- */
+.side-account {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 4px 12px;
+}
+
+.side-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: rgba(245, 208, 97, 0.16);
+  color: var(--gold-light);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.side-account-name {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.side-account-name small {
+  display: block;
+  font-size: 0.66rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.side-account-name strong {
+  display: block;
+  font-size: 0.86rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-account-btn {
+  appearance: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.8);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.side-account-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.account-block + .account-block {
+  margin-top: 18px;
+}
+
+.account-block .form-section {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.user-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.user-row .side-avatar {
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+}
+
+.user-name {
+  flex: 1;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.user-name em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.form-grid .checkbox-label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn[hidden] {
+  display: none;
+}
