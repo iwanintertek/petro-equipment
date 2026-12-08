@@ -219,7 +219,7 @@ function sanitizeEquipmentInput(body, existing = {}) {
     'range', 'calibrationPoint', 'position', 'costcode',
     'frekuensiKalibrasi', 'lastCalibrationDate', 'plannedCalibrationDate',
     'vendor', 'noCertificate', 'pilihanVendor', 'statusCalibrate',
-    'condition', 'photoUrl', 'certificateFileUrl', 'scanCode', 'notes'
+    'condition', 'photoUrl', 'certificateFileUrl', 'scanCode', 'stickerNo', 'notes'
   ];
   const out = { ...existing };
   for (const key of strFields) {
@@ -266,9 +266,33 @@ function getLanAddresses() {
   return addrs;
 }
 
+const stickerKey = (v) => {
+  const t = String(v ?? '').trim();
+  return /^\d+$/.test(t) ? String(Number(t)) : t.toLowerCase();
+};
+
 function lookupEquipmentByCode(equipment, rawCode) {
   const q = String(rawCode || '').trim().toLowerCase();
   if (!q) return [];
+  // Number-only QR stickers (1, 2, ... 296): the instrument's "No. Stiker" first;
+  // while no sticker numbers are recorded at all, fall back to EQ-0001, EQ-0002, ...
+  if (/^\d{1,6}$/.test(q)) {
+    const n = String(Number(q));
+    const bySticker = equipment.filter(eq => stickerKey(eq.stickerNo) === n);
+    if (bySticker.length > 0) return bySticker;
+    if (!equipment.some(eq => String(eq.stickerNo ?? '').trim())) {
+      const id = `EQ-${n.padStart(4, '0')}`;
+      const byId = equipment.filter(eq => eq.id === id);
+      if (byId.length > 0) return byId;
+    }
+    // A sticker number must never fall through to a partial text search
+    // (that would open an unrelated instrument); only exact codes count.
+    return equipment.filter(eq =>
+      (eq.scanCode || '').toLowerCase() === q ||
+      (eq.internalNo || '').toLowerCase() === q ||
+      (eq.serialNo || '').toLowerCase() === q
+    );
+  }
   const exact = equipment.filter((eq) =>
     (eq.id || '').toLowerCase() === q ||
     (eq.scanCode || '').toLowerCase() === q ||
@@ -641,13 +665,13 @@ const server = http.createServer(async (req, res) => {
         ['Range', 16], ['Calibration Point', 20], ['Position (Status)', 18], ['Costcode', 10],
         ['Frekuensi Kalibrasi', 16], ['Last Calibration Date', 14], ['Planned Calibration Date', 14],
         ['Vendor', 22], ['No Certificate', 22], ['Pilihan Vendor', 22], ['Status Calibrate', 16],
-        ['Kondisi', 16], ['Tags Analisis', 28], ['ID Sistem', 11]
+        ['Kondisi', 16], ['Tags Analisis', 28], ['ID Sistem', 11], ['No. Stiker', 10]
       ];
       const rows = db.equipment.map(eq => [
         eq.itemName, eq.brand, eq.serialNo, eq.internalNo, eq.analisis, eq.range, eq.calibrationPoint,
         eq.position, eq.costcode, eq.frekuensiKalibrasi, eq.lastCalibrationDate, eq.plannedCalibrationDate,
         eq.vendor, eq.noCertificate, eq.pilihanVendor, eq.statusCalibrate, eq.condition,
-        (eq.tags || []).join('|'), eq.id
+        (eq.tags || []).join('|'), eq.id, eq.stickerNo
       ].map(v => v ?? ''));
       const buffer = buildXlsx([{
         name: 'Daftar Alat',

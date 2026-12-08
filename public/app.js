@@ -1298,7 +1298,7 @@ function openDetailModal(id) {
   const scanUrl = getScanUrlForEquipment(eq);
 
   document.getElementById('detailModalTitle').textContent = `${eq.itemName}${eq.brand ? ` — ${eq.brand}` : ''}`;
-  document.getElementById('detailModalSub').textContent = `${eq.id} · Scan Code: ${eq.scanCode || eq.internalNo || eq.id} · Costcode: ${eq.costcode || '-'}`;
+  document.getElementById('detailModalSub').textContent = `${eq.id}${eq.stickerNo ? ` · Stiker No. ${eq.stickerNo}` : ''} · Scan Code: ${eq.scanCode || eq.internalNo || eq.id} · Costcode: ${eq.costcode || '-'}`;
 
   document.getElementById('detailModalBody').innerHTML = `
     <div class="detail-hero">
@@ -1483,7 +1483,7 @@ function openFormModal(eq = null) {
   updatePlannedHint('');
 
   const fields = [
-    'id', 'itemName', 'brand', 'serialNo', 'internalNo', 'scanCode', 'condition', 'analisis',
+    'id', 'itemName', 'brand', 'serialNo', 'internalNo', 'scanCode', 'stickerNo', 'condition', 'analisis',
     'range', 'calibrationPoint', 'position', 'costcode', 'frekuensiKalibrasi',
     'lastCalibrationDate', 'plannedCalibrationDate', 'vendor', 'pilihanVendor',
     'noCertificate', 'photoUrl', 'certificateFileUrl', 'notes'

@@ -180,6 +180,28 @@ const rt = planUpdate(parsed, extractRecords(readSpreadsheet({ csvText: serializ
 assert.equal(rt.updates.length, 0, JSON.stringify(rt.updates[0]));
 assert.equal(rt.additions.length, 0);
 
+// A running-number column ("ID" 1..n) instead of ID Sistem, rows shuffled: look-alike
+// instruments (same name/brand/serial) must still pair with the right record.
+{
+  const F = ['itemName', 'brand', 'serialNo', 'internalNo', 'range', 'calibrationPoint', 'noCertificate', 'condition'];
+  const shuffled = [...parsed.equipment].reverse();
+  const rows = shuffled.map((e, i) => [String(i + 1), ...F.map(f => e[f] ?? '')]);
+  const buf = buildXlsx([{ name: 'D', columns: ['ID', 'Item Name', 'Brand', 'Type/Serial No', 'Internal No.', 'Range', 'Calibration Point', 'No Certificate', 'Kondisi'].map(header => ({ header })), rows }]);
+  const ex = extractRecords(readSpreadsheet({ filename: 'x.xlsx', buffer: buf }).rows);
+  assert.ok(ex.fields.includes('stickerNo') && !ex.fields.includes('id'), 'running numbers become the sticker number, not ID Sistem');
+  const p = planUpdate(parsed, ex);
+  assert.equal(p.additions.length, 0, 'no duplicates');
+  assert.equal(p.skipped.length, 0);
+  assert.equal(p.updates.length, parsed.equipment.length, 'every instrument gets its sticker number');
+  assert.ok(p.updates.every(u => u.changes.length === 1 && u.changes[0].field === 'stickerNo'), JSON.stringify(p.updates.find(u => u.changes.length !== 1)));
+  const withStickers = JSON.parse(JSON.stringify(parsed));
+  applyUpdatePlan(withStickers, p);
+  const eqFor250 = withStickers.equipment.find(e => e.stickerNo === '250');
+  assert.equal(eqFor250.itemName, shuffled[249].itemName);
+  // Re-import: now matched by No. Stiker, nothing to change.
+  assert.equal(planUpdate(withStickers, ex).updates.length, 0);
+}
+
 // ---------- Auth ----------
 const authDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pe-auth-'));
 const authStore = createAuthStore(authDir);

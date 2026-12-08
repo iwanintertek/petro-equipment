@@ -252,6 +252,7 @@ function renderItemView(id) {
     <div class="m-card">
       <div class="m-label">Detail alat</div>
       ${detailRow('Type / Serial No', eq.serialNo, true)}
+      ${eq.stickerNo ? detailRow('No. stiker QR', eq.stickerNo, true) : ''}
       ${detailRow('Kode scan', eq.scanCode || eq.id, true)}
       ${detailRow('Analisis', eq.analisis)}
       ${detailRow('Range', eq.range)}
