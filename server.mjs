@@ -5,12 +5,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseCalibrationSpreadsheet, serializeCalibrationSpreadsheet } from './lib/csvParser.mjs';
 import {
-  addYearsToIso,
-  parseFrequencyYears,
+  computeNextCalibrationDate,
   inferInitialCondition,
-  inferInitialTags
+  inferInitialTags,
+  normalizeConditionLabel,
+  normalizeFrequencyLabel
 } from './lib/statusEngine.mjs';
 import { seedDatabase, getDataDir } from './lib/seed.mjs';
+import { buildVendorPlanWorkbook } from './lib/vendorPlanExport.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, 'public');
@@ -39,7 +41,9 @@ const MIME_TYPES = {
   '.doc': 'application/msword',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   '.xls': 'application/vnd.ms-excel',
-  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.ico': 'image/x-icon'
 };
 
 for (const cat of ALLOWED_UPLOAD_CATEGORIES) {
@@ -58,7 +62,18 @@ function normalizeEquipmentRecord(item) {
   if (out.photoUrl === undefined) out.photoUrl = '';
   if (out.certificateFileUrl === undefined) out.certificateFileUrl = '';
   if (!Array.isArray(out.pmFiles)) out.pmFiles = [];
+  out.condition = normalizeConditionLabel(out.condition) || 'Baik';
+  out.frekuensiKalibrasi = normalizeFrequencyLabel(out.frekuensiKalibrasi);
   return out;
+}
+
+function needsNormalization(eq) {
+  return eq.condition === undefined ||
+    !Array.isArray(eq.tags) ||
+    !Array.isArray(eq.pmFiles) ||
+    !eq.scanCode ||
+    normalizeConditionLabel(eq.condition) !== eq.condition ||
+    normalizeFrequencyLabel(eq.frekuensiKalibrasi) !== (eq.frekuensiKalibrasi ?? '');
 }
 
 function ensureDb() {
@@ -68,7 +83,7 @@ function ensureDb() {
   const db = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
   let migrated = false;
   db.equipment = (db.equipment || []).map((eq) => {
-    if (eq.condition === undefined || !Array.isArray(eq.tags) || !Array.isArray(eq.pmFiles) || !eq.scanCode) {
+    if (needsNormalization(eq)) {
       migrated = true;
       return normalizeEquipmentRecord(eq);
     }
@@ -160,13 +175,15 @@ function sanitizeEquipmentInput(body, existing = {}) {
     }
   }
   if (body.tags !== undefined) {
-    if (Array.isArray(body.tags)) {
-      out.tags = body.tags.map(t => String(t).trim()).filter(Boolean);
-    } else {
-      out.tags = String(body.tags || '')
-        .split(/[,|]+/)
-        .map(t => t.trim())
-        .filter(Boolean);
+    const rawTags = Array.isArray(body.tags) ? body.tags : String(body.tags || '').split(/[,|]+/);
+    const seen = new Set();
+    out.tags = [];
+    for (const t of rawTags) {
+      const tag = String(t).trim().replace(/^#+/, '').slice(0, 60);
+      if (tag && !seen.has(tag.toLowerCase())) {
+        seen.add(tag.toLowerCase());
+        out.tags.push(tag);
+      }
     }
   } else if (!Array.isArray(out.tags)) {
     out.tags = [];
@@ -176,7 +193,8 @@ function sanitizeEquipmentInput(body, existing = {}) {
   } else if (!Array.isArray(out.pmFiles)) {
     out.pmFiles = [];
   }
-  if (!out.condition) out.condition = 'Baik';
+  out.condition = normalizeConditionLabel(out.condition) || 'Baik';
+  out.frekuensiKalibrasi = normalizeFrequencyLabel(out.frekuensiKalibrasi);
   return out;
 }
 
@@ -320,9 +338,7 @@ const server = http.createServer(async (req, res) => {
 
       let plannedNext = String(body.plannedNextDate || '').trim();
       if (!plannedNext) {
-        const years = parseFrequencyYears(item.frekuensiKalibrasi);
-        if (years === 'lifetime') plannedNext = 'Lifetime';
-        else if (typeof years === 'number') plannedNext = addYearsToIso(calDate, years);
+        plannedNext = computeNextCalibrationDate(calDate, item.frekuensiKalibrasi);
       }
 
       const vendorUsed = String(body.vendor || item.pilihanVendor || item.vendor || '').trim();
@@ -440,6 +456,25 @@ const server = http.createServer(async (req, res) => {
       return res.end(csvOut);
     }
 
+    if (pathname === '/api/export/vendor-plan.xlsx' && req.method === 'GET') {
+      const db = ensureDb();
+      const isoOr = (v, fallback) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : fallback);
+      const todayDate = isoOr(urlObj.searchParams.get('today'), db.meta?.todayDate || new Date().toISOString().slice(0, 10));
+      const refDate = isoOr(urlObj.searchParams.get('ref'), db.meta?.referenceDate || todayDate);
+      const scope = urlObj.searchParams.get('scope') === 'all' ? 'all' : 'actionable';
+      const vendor = (urlObj.searchParams.get('vendor') || '').trim();
+      const { buffer } = buildVendorPlanWorkbook(db, { refDate, todayDate, scope, vendor });
+      const slug = (vendor || 'Semua-Vendor').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Vendor';
+      const filename = `Rencana-Kalibrasi-${slug}-${todayDate}.xlsx`;
+      res.writeHead(200, {
+        'Content-Type': MIME_TYPES['.xlsx'],
+        'Content-Disposition': `attachment; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+        'Content-Length': buffer.length,
+        'Cache-Control': 'no-store'
+      });
+      return res.end(buffer);
+    }
+
     if (pathname === '/api/reset' && req.method === 'POST') {
       const db = seedDatabase();
       return sendJson(res, 200, db);
@@ -474,7 +509,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     // Static files
-    const reqPath = pathname === '/' ? '/index.html' : pathname;
+    const reqPath = pathname === '/' ? '/index.html'
+      : (pathname === '/m' || pathname === '/m/') ? '/mobile.html'
+      : pathname;
     const safePath = path.normalize(reqPath).replace(/^(\.\.(\/|\\|$))+/, '');
     const filePath = path.join(publicDir, safePath);
 

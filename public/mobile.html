@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#282F44" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Petro Equipment" />
+  <title>Petro Equipment — Mode HP</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/mobile.css" />
+</head>
+<body class="m-body">
+  <header class="m-header">
+    <button type="button" class="m-back" id="mBack" aria-label="Kembali" hidden>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <div class="m-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6l-4.5 7.8A2 2 0 0 0 7.2 20h9.6a2 2 0 0 0 1.7-3.2L14 9V3"/><path d="M7.5 15h9"/></svg>
+      </div>
+      <div>
+        <div class="m-title" id="mTitle">Petro Equipment</div>
+        <div class="m-sub" id="mSub">Cek alat lab dari HP</div>
+      </div>
+    </div>
+    <button type="button" class="m-icon-btn" id="mRefresh" aria-label="Muat ulang data">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </header>
+
+  <main class="m-main">
+    <!-- SCAN / HOME -->
+    <section class="m-view" id="view-scan">
+      <div class="m-hero">
+        <div class="m-hero-icon" aria-hidden="true">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="13" width="4" height="4" rx=".5"/><path d="M13 7h4v4M7 13v4h4"/></svg>
+        </div>
+        <h2>Scan QR Alat</h2>
+        <p>Arahkan kamera ke stiker QR / barcode pada alat untuk melihat status kalibrasi, kondisi, dan sertifikat.</p>
+        <button type="button" class="m-btn m-btn-primary m-btn-lg" id="mStartScan">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Mulai Scan
+        </button>
+      </div>
+
+      <form class="m-code-form" id="mCodeForm">
+        <input type="search" id="mCodeInput" inputmode="search" autocomplete="off" placeholder="Atau ketik kode / Internal No / Serial No" />
+        <button type="submit" class="m-btn m-btn-dark">Cari</button>
+      </form>
+
+      <div class="m-stats" id="mStats"></div>
+
+      <div class="m-section-head">
+        <h3>Terakhir dicek</h3>
+        <button type="button" class="link-btn" id="mClearRecent">Hapus</button>
+      </div>
+      <div class="m-list" id="mRecentList"></div>
+    </section>
+
+    <!-- SEARCH -->
+    <section class="m-view" id="view-search" hidden>
+      <div class="m-search-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="mSearchInput" autocomplete="off" placeholder="Nama alat, kode, brand, atau analisis..." />
+      </div>
+      <div class="m-tag-scroller" id="mTagScroller"></div>
+      <div class="m-result-meta" id="mSearchMeta"></div>
+      <div class="m-list" id="mSearchList"></div>
+    </section>
+
+    <!-- DUE -->
+    <section class="m-view" id="view-due" hidden>
+      <div class="m-seg" id="mDueSeg">
+        <button type="button" class="is-active" data-due="outdate">Outdate</button>
+        <button type="button" data-due="due">Jatuh Tempo</button>
+        <button type="button" data-due="repair">Perbaikan</button>
+        <button type="button" data-due="broken">Rusak</button>
+      </div>
+      <div class="m-result-meta" id="mDueMeta"></div>
+      <div class="m-list" id="mDueList"></div>
+    </section>
+
+    <!-- ITEM DETAIL -->
+    <section class="m-view" id="view-item" hidden></section>
+  </main>
+
+  <nav class="m-tabbar" aria-label="Navigasi">
+    <a href="#/scan" class="m-tab is-active" data-nav="scan">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+      <span>Scan</span>
+    </a>
+    <a href="#/search" class="m-tab" data-nav="search">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <span>Cari</span>
+    </a>
+    <a href="#/due" class="m-tab" data-nav="due">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>Perlu Aksi</span>
+      <b class="m-tab-badge" id="mDueBadge" hidden></b>
+    </a>
+    <a href="/" class="m-tab">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      <span>Desktop</span>
+    </a>
+  </nav>
+
+  <!-- Fullscreen scanner -->
+  <div class="m-scanner" id="mScanner" hidden>
+    <video id="mVideo" playsinline muted autoplay></video>
+    <canvas id="mCanvas" hidden></canvas>
+    <div class="m-scanner-shade">
+      <div class="m-scanner-frame">
+        <i></i><i></i><i></i><i></i>
+        <span class="m-scanner-line"></span>
+      </div>
+    </div>
+    <div class="m-scanner-top">
+      <button type="button" class="m-round-btn" id="mCloseScan" aria-label="Tutup kamera">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <button type="button" class="m-round-btn" id="mTorch" aria-label="Senter" hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 6l2 5v9h8v-9z"/><path d="M6 2h12v4H6z"/><path d="M12 13v3"/></svg>
+      </button>
+    </div>
+    <div class="m-scanner-hint" id="mScanHint">Arahkan ke QR Code / barcode alat</div>
+  </div>
+
+  <div class="toast-container m-toasts" id="toastContainer"></div>
+
+  <script type="module" src="/mobile.js"></script>
+</body>
+</html>

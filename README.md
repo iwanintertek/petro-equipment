@@ -9,10 +9,16 @@ Aplikasi Manajemen Kalibrasi, Preventive Maintenance (PM), Kondisi Alat, & Pelac
 - Upload file Sertifikat Kalibrasi & file Preventive Maintenance (PM)
 - Generator stiker QR Code & Barcode Code 39 serta pemindaian via HP (`/?code=...`)
 - Import/Export CSV dan Laporan Resmi QAQC siap cetak
+- Ubah status kondisi alat langsung dari daftar (Baik / Rusak / Progress Perbaikan)
+- Tag analisis per alat untuk mencari alat berdasarkan jenis pengujian lab
+- Pilihan masa berlaku: 6 Bulan, 1–5 Tahun, Lifetime, Belum Bisa Dikalibrasi (tanggal rencana dihitung otomatis)
+- Kalender jadwal kalibrasi & download Excel (.xlsx) rencana kalibrasi per vendor
+- **Mode HP** (`/m`): scan QR via kamera HP, ubah kondisi, kelola tag, daftar alat yang perlu aksi. Kamera membutuhkan HTTPS.
 
 ## Menjalankan Secara Lokal
 ```bash
 npm start
+npm test   # unit checks
 ```
 
 ## Deploy Produksi (Dokploy)

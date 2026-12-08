@@ -1,12 +1,29 @@
 import {
   computeEquipmentStatus,
   computeCalibrationProgress,
+  computeNextCalibrationDate,
   detectAnomalies,
-  parseFrequencyYears,
-  addYearsToIso,
-  isIsoDate
+  isIsoDate,
+  FREQUENCY_OPTIONS,
+  CONDITION_OPTIONS
 } from '/statusEngine.mjs';
 import { generateQrSvg, generateCode39Svg } from '/qrCode.mjs';
+import {
+  esc,
+  conditionClass,
+  statusPillHtml,
+  validityBarHtml,
+  createTagEditor,
+  tagsByPopularity
+} from '/ui-shared.js';
+
+// Phones opening an old sticker link (/?code=...) go straight to the mobile view.
+(() => {
+  const code = new URLSearchParams(location.search).get('code');
+  if (code && window.matchMedia('(max-width: 760px)').matches) {
+    location.replace(`/m?code=${encodeURIComponent(code)}`);
+  }
+})();
 
 const state = {
   meta: {},
@@ -32,8 +49,11 @@ const state = {
   },
   page: 1,
   pageSize: 25,
-  plannerMode: 'vendor',
+  plannerMode: 'calendar',
   plannerOnlyActionable: true,
+  calMonth: null,
+  calSelectedDay: null,
+  tagModalId: null,
   reportStatus: 'all',
   reportCostcode: 'all',
   labelBatchCostcode: 'all',
@@ -45,15 +65,28 @@ const state = {
 const STATUS_ORDER = {
   outdate: 1,
   due: 2,
-  broken: 3,
-  not_ok: 4,
-  new: 5,
-  unscheduled: 6,
-  valid: 7,
-  daily: 8,
-  lifetime: 9,
-  inactive: 10
+  repair: 3,
+  broken: 4,
+  not_ok: 5,
+  new: 6,
+  unscheduled: 7,
+  valid: 8,
+  daily: 9,
+  lifetime: 10,
+  not_calibratable: 11,
+  inactive: 12
 };
+
+const ACTIONABLE_CODES = ['outdate', 'due', 'new', 'unscheduled', 'not_ok'];
+
+const CONDITION_HINTS = {
+  Baik: 'Alat berfungsi normal',
+  Rusak: 'Tidak bisa dipakai',
+  'Progress Perbaikan': 'Sedang diperbaiki / servis'
+};
+
+let formTagEditor = null;
+let modalTagEditor = null;
 
 const COSTCODE_LABELS = {
   '106': '106 — PVT',
@@ -61,15 +94,6 @@ const COSTCODE_LABELS = {
   '108': '108 — Geoscience',
   '110': '110 — OCM'
 };
-
-function esc(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 function toast(msg, isError = false) {
   const container = document.getElementById('toastContainer');
@@ -108,7 +132,7 @@ function getScanUrlForEquipment(eq) {
   const host = isLocal && state.serverInfo.lanAddresses[0]
     ? `${location.protocol}//${state.serverInfo.lanAddresses[0]}:${state.serverInfo.port || location.port}`
     : location.origin;
-  return `${host}/?code=${encodeURIComponent(code)}`;
+  return `${host}/m?code=${encodeURIComponent(code)}`;
 }
 
 function enrichEquipment() {
@@ -119,45 +143,32 @@ function enrichEquipment() {
   }));
 }
 
-function statusPillHtml(statusObj) {
-  const map = {
-    success: 'pill-success',
-    warning: 'pill-warning',
-    danger: 'pill-danger',
-    info: 'pill-info',
-    muted: 'pill-muted',
-    critical: 'pill-critical'
-  };
-  const cls = map[statusObj.severity] || 'pill-muted';
-  let suffix = '';
-  if (typeof statusObj.daysLeft === 'number') {
-    if (statusObj.daysLeft < 0) suffix = ` (${Math.abs(statusObj.daysLeft)} hr lalu)`;
-    else if (statusObj.daysLeft <= 60) suffix = ` (${statusObj.daysLeft} hr lagi)`;
-  }
-  return `<span class="pill ${cls}">${esc(statusObj.label)}${esc(suffix)}</span>`;
-}
-
-function conditionPillHtml(cond) {
-  const c = (cond || 'Baik').trim();
-  const low = c.toLowerCase();
-  let cls = 'cond-baik';
-  if (low.includes('rusak') || low.includes('pecah')) cls = 'cond-rusak';
-  else if (low.includes('perawatan') || low.includes('kalibrasi')) cls = 'cond-perawatan';
-  else if (low.includes('tidak aktif')) cls = 'cond-nonaktif';
-  return `<span class="cond-pill ${cls}">${esc(c)}</span>`;
-}
-
-function validityBarHtml(progressObj) {
-  const isExpired = progressObj.state === 'expired';
-  const widthPct = progressObj.applicable ? progressObj.percent : 0;
+/** Clickable condition pill that opens the quick status menu. */
+function conditionSwitchHtml(eq) {
+  const c = (eq.condition || 'Baik').trim();
   return `
-    <div class="validity-wrap" title="${esc(progressObj.text)}">
-      <div class="validity-track ${isExpired ? 'is-expired' : ''}">
-        <div class="validity-fill" style="width:${widthPct}%;background:${progressObj.color}"></div>
-      </div>
-      <div class="validity-meta" style="color:${progressObj.color}">${esc(progressObj.text)}</div>
-    </div>
-  `;
+    <button type="button" class="cond-pill cond-switch ${conditionClass(c)}" data-action="cond-menu" data-id="${esc(eq.id)}" title="Ubah status kondisi alat">
+      <span class="cond-dot"></span>${esc(c)}
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    </button>`;
+}
+
+const ICONS = {
+  qr: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/></svg>',
+  edit: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>',
+  tag: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+  excel: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>'
+};
+
+function vendorExcelUrl(vendor = '') {
+  const params = new URLSearchParams({
+    scope: state.plannerOnlyActionable ? 'actionable' : 'all',
+    today: state.todayDate,
+    ref: state.refDate
+  });
+  if (vendor) params.set('vendor', vendor);
+  return `/api/export/vendor-plan.xlsx?${params.toString()}`;
 }
 
 function thumbHtml(eq) {
@@ -173,13 +184,15 @@ function thumbHtml(eq) {
   `;
 }
 
-function tagsHtml(tags, interactive = true) {
-  if (!Array.isArray(tags) || tags.length === 0) return '';
+function tagsHtml(tags, interactive = true, addForId = null) {
+  const list = Array.isArray(tags) ? tags : [];
+  if (list.length === 0 && !addForId) return '';
   return `<div class="tag-list">
-    ${tags.map(t => interactive
+    ${list.map(t => interactive
       ? `<button type="button" class="tag-chip ${state.filters.tag === t ? 'active' : ''}" data-tag-click="${esc(t)}">#${esc(t)}</button>`
       : `<span class="tag-chip">#${esc(t)}</span>`
     ).join('')}
+    ${addForId ? `<button type="button" class="tag-add-btn" data-action="tags" data-id="${esc(addForId)}" title="Tambah / kelola tag analisis">${ICONS.tag}${list.length ? 'Tag' : 'Tag Analisis'}</button>` : ''}
   </div>`;
 }
 
@@ -195,7 +208,8 @@ function populateFilterOptions() {
   const costcodes = new Set();
   const positions = new Set();
   const vendors = new Set();
-  const freqs = new Set();
+  const freqs = new Set(FREQUENCY_OPTIONS);
+  const conditions = new Set(CONDITION_OPTIONS);
   const tagCounts = new Map();
 
   for (const eq of state.equipment) {
@@ -204,27 +218,28 @@ function populateFilterOptions() {
     if (eq.pilihanVendor) vendors.add(eq.pilihanVendor);
     if (eq.vendor) vendors.add(eq.vendor);
     if (eq.frekuensiKalibrasi) freqs.add(eq.frekuensiKalibrasi);
+    if (eq.condition) conditions.add(eq.condition);
     for (const t of eq.tags || []) {
       tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
     }
   }
 
-  const fillSelect = (id, allLabel, values, labelFn) => {
+  const fillSelect = (id, allLabel, values, labelFn, keepOrder = false) => {
     const sel = document.getElementById(id);
     const current = sel.value;
+    const arr = Array.from(values);
+    if (!keepOrder) arr.sort((a, b) => a.localeCompare(b));
     sel.innerHTML = `<option value="all">${allLabel}</option>` +
-      Array.from(values)
-        .sort((a, b) => a.localeCompare(b))
-        .map((v) => `<option value="${esc(v)}">${esc(labelFn ? labelFn(v) : v)}</option>`)
-        .join('');
-    if ([...values].includes(current)) sel.value = current;
+      arr.map((v) => `<option value="${esc(v)}">${esc(labelFn ? labelFn(v) : v)}</option>`).join('');
+    if (arr.includes(current)) sel.value = current;
   };
 
-  fillSelect('filterTag', 'Semua Tags Pengujian', new Set(tagCounts.keys()), (v) => `#${v} (${tagCounts.get(v)})`);
+  fillSelect('filterTag', 'Semua Tag Analisis', new Set(tagCounts.keys()), (v) => `#${v} (${tagCounts.get(v)})`);
+  fillSelect('filterCondition', 'Semua Kondisi', conditions, null, true);
   fillSelect('filterCostcode', 'Semua Costcode', costcodes, (v) => COSTCODE_LABELS[v] || v);
   fillSelect('filterPosition', 'Semua Posisi / Lab', positions);
-  fillSelect('filterVendor', 'Semua Pilihan Vendor', vendors);
-  fillSelect('filterFreq', 'Semua Frekuensi', freqs);
+  fillSelect('filterVendor', 'Semua Vendor', vendors);
+  fillSelect('filterFreq', 'Semua Masa Berlaku', freqs, null, true);
   fillSelect('reportFilterCostcode', 'Semua Costcode', costcodes, (v) => COSTCODE_LABELS[v] || v);
   fillSelect('labelBatchCostcode', 'Pilih Batch (20 alat teratas)', costcodes, (v) => `Stiker Costcode ${COSTCODE_LABELS[v] || v}`);
 
@@ -232,7 +247,7 @@ function populateFilterOptions() {
   const topTags = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 14);
   document.getElementById('tagCloudBar').innerHTML = topTags.length === 0
     ? ''
-    : `<span class="tag-cloud-label">Filter cepat Tags:</span>` +
+    : `<span class="tag-cloud-label">Cari alat per analisis:</span>` +
       topTags.map(([t, cnt]) => `<button type="button" class="tag-chip ${state.filters.tag === t ? 'active' : ''}" data-tag-click="${esc(t)}">#${esc(t)} (${cnt})</button>`).join('');
 
   document.getElementById('positionOptions').innerHTML = Array.from(positions).sort().map(v => `<option value="${esc(v)}">`).join('');
@@ -290,11 +305,11 @@ function renderDashboard(enriched) {
 
   // 1. Donut Chart
   const segments = [
-    { label: 'Terkalibrasi / Valid', value: counts.valid, color: '#059669', filter: 'valid' },
-    { label: 'Needs Calibrate (Outdate)', value: counts.outdate, color: '#dc2626', filter: 'outdate' },
+    { label: 'Terkalibrasi / Valid', value: counts.valid, color: '#1E9566', filter: 'valid' },
+    { label: 'Needs Calibrate (Outdate)', value: counts.outdate, color: '#CC4141', filter: 'outdate' },
     { label: 'Needs Calibrate (Due)', value: counts.due, color: '#E6AF2E', filter: 'due' },
     { label: 'Lifetime & Daily Check', value: counts.lifetimeDaily, color: '#282F44', filter: 'lifetime' },
-    { label: 'Rusak / Baru / Non-aktif', value: counts.other, color: '#646c82', filter: 'broken' }
+    { label: 'Rusak / Perbaikan / Lainnya', value: counts.other, color: '#A9AEBC', filter: 'broken' }
   ];
 
   const total = counts.total || 1;
@@ -314,10 +329,10 @@ function renderDashboard(enriched) {
   document.getElementById('chartStatusDonut').innerHTML = `
     <div class="donut-wrap">
       <svg width="168" height="168" viewBox="0 0 168 168" aria-label="Status Kalibrasi">
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="#e2e8f0" stroke-width="22" />
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="#F0F0F2" stroke-width="22" />
         ${circles}
-        <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">${counts.total}</text>
-        <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="11" fill="#64748b">Instrumen</text>
+        <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="24" font-weight="800" fill="#282F44">${counts.total}</text>
+        <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="11" fill="#7A8196">Instrumen</text>
       </svg>
       <div class="donut-legend">
         ${segments.map(s => `
@@ -451,7 +466,7 @@ function renderMonthlyChart(enriched) {
 
   const sortedMonths = Array.from(monthBuckets.entries()).sort((a, b) => a[0].localeCompare(b[0])).slice(0, 14);
   const bars = [
-    { label: 'Backlog < ' + todayYm, count: backlogOutdate, color: '#dc2626' },
+    { label: 'Backlog < ' + todayYm, count: backlogOutdate, color: '#CC4141' },
     ...sortedMonths.map(([ym, cnt]) => ({
       label: ym,
       count: cnt,
@@ -473,9 +488,9 @@ function renderMonthlyChart(enriched) {
     const y = padTop + (usableH - bh);
     return `
       <g>
-        <rect x="${x}" y="${y}" width="${bw}" height="${Math.max(bh, 2)}" rx="4" fill="${b.color}" opacity="0.9"></rect>
-        <text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">${b.count}</text>
-        <text x="${x + bw / 2}" y="${chartH - 14}" text-anchor="middle" font-size="10" fill="#475569">${esc(i === 0 ? 'Outdate' : b.label)}</text>
+        <rect x="${x}" y="${y}" width="${bw}" height="${Math.max(bh, 2)}" rx="6" fill="${b.color}"></rect>
+        <text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#282F44">${b.count}</text>
+        <text x="${x + bw / 2}" y="${chartH - 14}" text-anchor="middle" font-size="10" fill="#7A8196">${esc(i === 0 ? 'Outdate' : b.label)}</text>
       </g>
     `;
   }).join('');
@@ -483,12 +498,12 @@ function renderMonthlyChart(enriched) {
   document.getElementById('chartMonthlyTimeline').innerHTML = `
     <div style="overflow-x:auto">
       <svg width="${chartW}" height="${chartH}" viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="Jadwal Kalibrasi Bulanan">
-        <line x1="16" y1="${padTop + usableH}" x2="${chartW - 16}" y2="${padTop + usableH}" stroke="#cbd5e1" stroke-width="1" />
+        <line x1="16" y1="${padTop + usableH}" x2="${chartW - 16}" y2="${padTop + usableH}" stroke="rgba(40,47,68,0.15)" stroke-width="1" />
         ${svgBars}
       </svg>
     </div>
     <div style="display:flex;gap:16px;font-size:0.78rem;color:var(--ink-muted);margin-top:6px;">
-      <span><strong style="color:#dc2626">&#9632;</strong> Backlog Terlambat</span>
+      <span><strong style="color:#CC4141">&#9632;</strong> Backlog Terlambat</span>
       <span><strong style="color:#E6AF2E">&#9632;</strong> Jatuh Tempo s/d Cutoff (${esc(state.refDate)})</span>
       <span><strong style="color:#282F44">&#9632;</strong> Terjadwal Setelah Cutoff</span>
     </div>
@@ -582,12 +597,12 @@ function renderEquipmentTable(enriched) {
         <td>
           <div class="cell-title">${esc(eq.itemName)}</div>
           <div class="cell-sub">${esc(eq.brand || '-')} · ${esc(eq.analisis || '-')} ${eq.range ? `(${esc(eq.range)})` : ''}</div>
-          ${tagsHtml(eq.tags, true)}
+          ${tagsHtml(eq.tags, true, eq.id)}
         </td>
         <td>
-          ${conditionPillHtml(eq.condition)}
-          <div class="cell-title" style="margin-top:4px">${esc(eq.position || '-')}</div>
-          <div class="cell-sub">CC: ${esc(eq.costcode || '-')} · ${esc(eq.frekuensiKalibrasi || '-')}</div>
+          ${conditionSwitchHtml(eq)}
+          <div class="cell-title" style="margin-top:6px">${esc(eq.position || '-')}</div>
+          <div class="cell-sub">CC ${esc(eq.costcode || '-')} · ${esc(eq.frekuensiKalibrasi || '-')}</div>
         </td>
         <td>
           <div class="cell-sub">Last: <strong style="color:var(--ink)">${esc(eq.lastCalibrationDate || '-')}</strong></div>
@@ -607,11 +622,11 @@ function renderEquipmentTable(enriched) {
         </td>
         <td class="col-actions">
           <div class="row-actions">
-            <button class="btn btn-secondary btn-xs" data-action="detail" data-id="${esc(eq.id)}">Detail/PM</button>
+            <button class="btn btn-secondary btn-xs" data-action="detail" data-id="${esc(eq.id)}">Detail</button>
             <button class="btn btn-primary btn-xs" data-action="calibrate" data-id="${esc(eq.id)}">Kalibrasi</button>
-            <button class="btn btn-ghost btn-xs" data-action="qr" data-id="${esc(eq.id)}" title="Lihat QR / Barcode">QR</button>
-            <button class="btn btn-ghost btn-xs" data-action="edit" data-id="${esc(eq.id)}">Edit</button>
-            <button class="btn btn-danger-ghost btn-xs" data-action="delete" data-id="${esc(eq.id)}">Hapus</button>
+            <button class="btn-icon-sm" data-action="qr" data-id="${esc(eq.id)}" title="Lihat QR / Barcode" aria-label="QR">${ICONS.qr}</button>
+            <button class="btn-icon-sm" data-action="edit" data-id="${esc(eq.id)}" title="Edit data alat" aria-label="Edit">${ICONS.edit}</button>
+            <button class="btn-icon-sm danger" data-action="delete" data-id="${esc(eq.id)}" title="Hapus alat" aria-label="Hapus">${ICONS.trash}</button>
           </div>
         </td>
       </tr>
@@ -668,7 +683,7 @@ function renderScanCard(eq) {
             <div class="card-sub mono">ID: ${esc(eq.id)} · Internal: ${esc(eq.internalNo || '-')} · SN: ${esc(eq.serialNo || '-')}</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${conditionPillHtml(eq.condition)}
+            ${conditionSwitchHtml(eq)}
             ${statusPillHtml(statusObj)}
           </div>
         </div>
@@ -685,7 +700,7 @@ function renderScanCard(eq) {
           <div class="detail-field"><div class="detail-label">Vendor &amp; Sertifikat</div><div class="detail-val">${esc(eq.pilihanVendor || eq.vendor || '-')} · ${esc(eq.noCertificate || '-')}</div></div>
         </div>
 
-        ${tagsHtml(eq.tags, true)}
+        ${tagsHtml(eq.tags, true, eq.id)}
 
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
           <button class="btn btn-primary btn-sm" data-action="calibrate" data-id="${esc(eq.id)}">Catat Kalibrasi</button>
@@ -819,10 +834,157 @@ function stopCameraScanner() {
   document.getElementById('cameraPanel').hidden = true;
 }
 
-/* ---------------- PLANNER (VENDOR / MONTH) ---------------- */
+/* ---------------- PLANNER (CALENDAR / VENDOR / MONTH) ---------------- */
+const MONTH_FMT = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const DAY_FMT = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+function shiftMonth(ym, delta) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+function calendarTone(code) {
+  if (code === 'outdate') return 'danger';
+  if (code === 'due' || code === 'not_ok') return 'warning';
+  if (code === 'valid') return 'success';
+  if (code === 'repair') return 'repair';
+  if (code === 'broken') return 'critical';
+  return 'muted';
+}
+
+function plannerItemHtml(item, { showDate = true } = {}) {
+  return `
+    <div class="planner-item">
+      <div style="min-width:0">
+        <div class="cell-title">${esc(item.itemName)} ${item.brand ? `<span class="muted-inline">· ${esc(item.brand)}</span>` : ''}</div>
+        <div class="cell-sub">${esc(item.internalNo || item.serialNo || item.id)} · CC ${esc(item.costcode || '-')} · ${esc(item.pilihanVendor || item.vendor || 'Vendor belum ditentukan')}${showDate ? ` · Plan ${esc(item.plannedCalibrationDate || '-')}` : ''}</div>
+      </div>
+      <div class="planner-item-actions">
+        ${statusPillHtml(item.statusObj, { compact: true })}
+        <button class="btn btn-ghost btn-xs" data-action="detail" data-id="${esc(item.id)}">Detail</button>
+        <button class="btn btn-primary btn-xs" data-action="calibrate" data-id="${esc(item.id)}">Catat</button>
+      </div>
+    </div>`;
+}
+
+function renderPlannerCalendar(enriched, container) {
+  const ym = state.calMonth || state.todayDate.slice(0, 7);
+  state.calMonth = ym;
+  const [y, m] = ym.split('-').map(Number);
+  const firstDow = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // Monday = 0
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+  const byDay = new Map();
+  let backlog = 0;
+  for (const e of enriched) {
+    const p = e.plannedCalibrationDate;
+    if (!isIsoDate(p)) continue;
+    if (p.startsWith(ym)) {
+      if (!byDay.has(p)) byDay.set(p, []);
+      byDay.get(p).push(e);
+    } else if (p < `${ym}-01` && e.statusObj.code === 'outdate') {
+      backlog++;
+    }
+  }
+  for (const list of byDay.values()) {
+    list.sort((a, b) => (STATUS_ORDER[a.statusObj.code] ?? 99) - (STATUS_ORDER[b.statusObj.code] ?? 99));
+  }
+
+  const monthItems = [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).flatMap(([, l]) => l);
+  const countCode = (code) => monthItems.filter(e => e.statusObj.code === code).length;
+
+  if (state.calSelectedDay && !state.calSelectedDay.startsWith(ym)) state.calSelectedDay = null;
+
+  const cells = [];
+  for (let i = 0; i < firstDow; i++) cells.push('<div class="cal-cell cal-blank"></div>');
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${ym}-${String(d).padStart(2, '0')}`;
+    const items = byDay.get(iso) || [];
+    const isToday = iso === state.todayDate;
+    const isCutoff = iso === state.refDate;
+    const isSel = iso === state.calSelectedDay;
+    const dow = (firstDow + d - 1) % 7;
+    const events = items.slice(0, 3).map(e =>
+      `<span class="cal-ev tone-${calendarTone(e.statusObj.code)}" title="${esc(e.itemName)} — ${esc(e.statusObj.label)}">${esc(e.itemName)}</span>`
+    ).join('');
+    const dots = items.slice(0, 6).map(e => `<i class="cal-dot tone-${calendarTone(e.statusObj.code)}"></i>`).join('');
+    cells.push(`
+      <button type="button" class="cal-cell${items.length ? ' has-events' : ''}${isToday ? ' is-today' : ''}${isSel ? ' is-selected' : ''}${dow >= 5 ? ' is-weekend' : ''}" data-cal-day="${iso}">
+        <span class="cal-num">${d}${isCutoff ? '<em class="cal-flag" title="Cutoff jadwal">Cutoff</em>' : ''}</span>
+        <span class="cal-events">${events}${items.length > 3 ? `<span class="cal-more">+${items.length - 3} lagi</span>` : ''}</span>
+        <span class="cal-dots">${dots}</span>
+        ${items.length ? `<span class="cal-count">${items.length}</span>` : ''}
+      </button>`);
+  }
+  while (cells.length % 7 !== 0) cells.push('<div class="cal-cell cal-blank"></div>');
+
+  const selItems = state.calSelectedDay ? (byDay.get(state.calSelectedDay) || []) : monthItems;
+  const sideTitle = state.calSelectedDay
+    ? DAY_FMT.format(new Date(`${state.calSelectedDay}T00:00:00Z`))
+    : `Semua jadwal ${MONTH_FMT.format(new Date(`${ym}-01T00:00:00Z`))}`;
+
+  container.innerHTML = `
+    <div class="card cal-card">
+      <div class="cal-toolbar">
+        <div class="cal-nav">
+          <button type="button" class="btn-icon-sm" data-cal-nav="-1" aria-label="Bulan sebelumnya">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <h3 class="cal-title">${esc(MONTH_FMT.format(new Date(`${ym}-01T00:00:00Z`)))}</h3>
+          <button type="button" class="btn-icon-sm" data-cal-nav="1" aria-label="Bulan berikutnya">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button type="button" class="btn btn-secondary btn-xs" data-cal-today>Bulan Ini</button>
+        </div>
+        <div class="cal-stats">
+          <span><b>${monthItems.length}</b> jadwal</span>
+          <span class="tone-text-danger"><b>${countCode('outdate')}</b> outdate</span>
+          <span class="tone-text-warning"><b>${countCode('due')}</b> due</span>
+          ${backlog ? `<button type="button" class="cal-backlog" data-cal-backlog>${backlog} backlog sebelum bulan ini &rarr;</button>` : ''}
+        </div>
+      </div>
+      <div class="cal-grid-head">${WEEKDAYS.map(w => `<span>${w}</span>`).join('')}</div>
+      <div class="cal-grid">${cells.join('')}</div>
+      <div class="cal-legend">
+        <span><i class="cal-dot tone-danger"></i>Outdate</span>
+        <span><i class="cal-dot tone-warning"></i>Due / Not Ok</span>
+        <span><i class="cal-dot tone-success"></i>Valid</span>
+        <span><i class="cal-dot tone-repair"></i>Progress Perbaikan</span>
+        <span><i class="cal-dot tone-muted"></i>Lainnya</span>
+      </div>
+    </div>
+    <div class="card cal-side">
+      <div class="card-header">
+        <div>
+          <h3>${esc(sideTitle)}</h3>
+          <p class="card-sub">${selItems.length} alat${state.calSelectedDay ? ' · <button type="button" class="link-btn" data-cal-clear>tampilkan sebulan</button>' : ''}</p>
+        </div>
+      </div>
+      <div class="cal-side-list">
+        ${selItems.length === 0
+          ? '<p class="card-sub empty-note">Tidak ada jadwal kalibrasi.</p>'
+          : selItems.map(it => plannerItemHtml(it, { showDate: !state.calSelectedDay })).join('')}
+      </div>
+    </div>`;
+}
+
 function renderPlanner(enriched) {
+  const container = document.getElementById('plannerContent');
+  document.getElementById('btnExportVendorExcel').href = vendorExcelUrl();
+  document.getElementById('plannerFilterBar').hidden = state.plannerMode === 'calendar';
+  document.querySelectorAll('.seg-btn[data-planner]').forEach(b => b.classList.toggle('active', b.dataset.planner === state.plannerMode));
+
+  if (state.plannerMode === 'calendar') {
+    container.className = 'planner-calendar';
+    renderPlannerCalendar(enriched, container);
+    return;
+  }
+  container.className = 'planner-grid';
+
   const items = state.plannerOnlyActionable
-    ? enriched.filter(e => ['outdate', 'due', 'new', 'unscheduled', 'not_ok'].includes(e.statusObj.code))
+    ? enriched.filter(e => ACTIONABLE_CODES.includes(e.statusObj.code))
     : enriched;
 
   const groups = new Map();
@@ -844,7 +1006,6 @@ function renderPlanner(enriched) {
     return a[0].localeCompare(b[0]);
   });
 
-  const container = document.getElementById('plannerContent');
   if (sortedGroups.length === 0) {
     container.innerHTML = '<div class="card card-body">Tidak ada item untuk ditampilkan.</div>';
     return;
@@ -853,28 +1014,29 @@ function renderPlanner(enriched) {
   container.innerHTML = sortedGroups.map(([groupName, groupItems]) => {
     const outCount = groupItems.filter(x => x.statusObj.code === 'outdate').length;
     const dueCount = groupItems.filter(x => x.statusObj.code === 'due').length;
+    const title = state.plannerMode === 'month' && /^\d{4}-\d{2}$/.test(groupName)
+      ? MONTH_FMT.format(new Date(`${groupName}-01T00:00:00Z`))
+      : groupName;
     return `
       <div class="planner-card">
         <div class="planner-card-head">
-          <div>
-            <div class="planner-card-title">${esc(groupName)}</div>
-            <div class="card-sub">${groupItems.length} alat · ${outCount} outdate · ${dueCount} due</div>
+          <div style="min-width:0">
+            <div class="planner-card-title">${esc(title)}</div>
+            <div class="planner-card-meta">
+              <span class="count-chip">${groupItems.length} alat</span>
+              ${outCount ? `<span class="count-chip tone-danger">${outCount} outdate</span>` : ''}
+              ${dueCount ? `<span class="count-chip tone-warning">${dueCount} due</span>` : ''}
+            </div>
           </div>
-          <button class="btn btn-secondary btn-xs" data-copy-group="${esc(groupName)}">Salin Daftar</button>
+          <div class="planner-card-actions">
+            ${state.plannerMode === 'vendor'
+              ? `<a class="btn btn-dark btn-xs" href="${esc(vendorExcelUrl(groupName))}" download title="Download rencana kalibrasi vendor ini (Excel)">${ICONS.excel}Excel</a>`
+              : ''}
+            <button class="btn btn-secondary btn-xs" data-copy-group="${esc(groupName)}">Salin</button>
+          </div>
         </div>
         <div class="planner-card-list">
-          ${groupItems.map(item => `
-            <div class="planner-item">
-              <div style="min-width:0">
-                <div class="cell-title">${esc(item.itemName)} ${item.brand ? `(${esc(item.brand)})` : ''}</div>
-                <div class="cell-sub">${esc(item.internalNo || item.serialNo || item.id)} · CC ${esc(item.costcode || '-')} · Plan: ${esc(item.plannedCalibrationDate || '-')}</div>
-              </div>
-              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-                ${statusPillHtml(item.statusObj)}
-                <button class="btn btn-primary btn-xs" data-action="calibrate" data-id="${esc(item.id)}">Catat</button>
-              </div>
-            </div>
-          `).join('')}
+          ${groupItems.map(item => plannerItemHtml(item)).join('')}
         </div>
       </div>
     `;
@@ -1034,12 +1196,20 @@ function renderOfficialReport(enriched) {
 }
 
 /* ---------------- MODALS & ACTIONS ---------------- */
+function syncBodyScrollLock() {
+  const anyOpen = [...document.querySelectorAll('.modal-backdrop')].some(m => !m.hidden);
+  document.body.classList.toggle('modal-open', anyOpen);
+}
+
 function openModal(id) {
+  closeConditionPopover();
   document.getElementById(id).hidden = false;
+  syncBodyScrollLock();
 }
 
 function closeModal(id) {
   document.getElementById(id).hidden = true;
+  syncBodyScrollLock();
 }
 
 function openDetailModal(id) {
@@ -1063,12 +1233,12 @@ function openDetailModal(id) {
       </div>
       <div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          ${conditionPillHtml(eq.condition)}
+          ${conditionSwitchHtml(eq)}
           ${statusPillHtml(statusObj)}
         </div>
         <div class="detail-label">Sisa Masa Berlaku Kalibrasi</div>
         ${validityBarHtml(progressObj)}
-        ${tagsHtml(eq.tags, false)}
+        ${tagsHtml(eq.tags, false, eq.id)}
       </div>
       <div style="text-align:center">
         ${generateQrSvg(scanUrl, 112)}
@@ -1083,7 +1253,7 @@ function openDetailModal(id) {
       <div class="detail-field"><div class="detail-label">Range</div><div class="detail-val">${esc(eq.range || '-')}</div></div>
       <div class="detail-field span-2"><div class="detail-label">Calibration Point</div><div class="detail-val">${esc(eq.calibrationPoint || '-')}</div></div>
       <div class="detail-field"><div class="detail-label">Position / Lab</div><div class="detail-val">${esc(eq.position || '-')}</div></div>
-      <div class="detail-field"><div class="detail-label">Costcode &amp; Frekuensi</div><div class="detail-val">${esc(eq.costcode || '-')} · ${esc(eq.frekuensiKalibrasi || '-')}</div></div>
+      <div class="detail-field"><div class="detail-label">Costcode &amp; Masa Berlaku</div><div class="detail-val">${esc(eq.costcode || '-')} · ${esc(eq.frekuensiKalibrasi || '-')}</div></div>
       <div class="detail-field"><div class="detail-label">Last Calibration Date</div><div class="detail-val">${esc(eq.lastCalibrationDate || '-')}</div></div>
       <div class="detail-field"><div class="detail-label">Planned Calibration Date</div><div class="detail-val">${esc(eq.plannedCalibrationDate || '-')}</div></div>
       <div class="detail-field"><div class="detail-label">Vendor Terakhir / Pilihan Vendor</div><div class="detail-val">${esc(eq.vendor || '-')} / ${esc(eq.pilihanVendor || '-')}</div></div>
@@ -1198,10 +1368,43 @@ function updatePhotoPreview(url) {
   box.innerHTML = url ? `<img src="${esc(url)}" alt="Preview Foto Alat" />` : '<span>Belum ada foto</span>';
 }
 
+function fillOptionSelect(select, options, current, emptyLabel) {
+  const list = [...options];
+  if (current && !list.includes(current)) list.push(current);
+  select.innerHTML = (emptyLabel !== undefined ? `<option value="">${esc(emptyLabel)}</option>` : '') +
+    list.map(v => `<option value="${esc(v)}">${esc(v)}${options.includes(v) ? '' : ' (data lama)'}</option>`).join('');
+  select.value = current || (emptyLabel !== undefined ? '' : list[0]);
+}
+
+function updatePlannedHint(text = '') {
+  document.getElementById('formPlannedHint').textContent = text;
+}
+
+/** Recompute planned date when last-calibration date or interval is changed in the form. */
+function autoFillPlannedDate() {
+  const form = document.getElementById('equipmentForm');
+  const last = form.elements.lastCalibrationDate.value.trim();
+  const freq = form.elements.frekuensiKalibrasi.value;
+  if (/belum bisa/i.test(freq)) {
+    updatePlannedHint('Masa berlaku "Belum Bisa Dikalibrasi" — alat dikeluarkan dari jadwal.');
+    return;
+  }
+  const next = computeNextCalibrationDate(last, freq);
+  if (next) {
+    form.elements.plannedCalibrationDate.value = next;
+    updatePlannedHint(next === 'Lifetime' ? 'Otomatis: Lifetime' : `Otomatis: ${last} + ${freq}`);
+  } else {
+    updatePlannedHint('');
+  }
+}
+
 function openFormModal(eq = null) {
   const form = document.getElementById('equipmentForm');
   form.reset();
   document.getElementById('formModalTitle').textContent = eq ? `Edit Instrumen (${eq.id})` : 'Tambah Instrumen Baru';
+  fillOptionSelect(document.getElementById('formConditionSelect'), CONDITION_OPTIONS, eq?.condition || 'Baik');
+  fillOptionSelect(document.getElementById('formFreqSelect'), FREQUENCY_OPTIONS, eq?.frekuensiKalibrasi || '', '— Pilih masa berlaku —');
+  updatePlannedHint('');
 
   const fields = [
     'id', 'itemName', 'brand', 'serialNo', 'internalNo', 'scanCode', 'condition', 'analisis',
@@ -1210,17 +1413,92 @@ function openFormModal(eq = null) {
     'noCertificate', 'photoUrl', 'certificateFileUrl', 'notes'
   ];
   for (const f of fields) {
+    if (f === 'condition' || f === 'frekuensiKalibrasi') continue;
     if (form.elements[f]) {
-      form.elements[f].value = eq ? (eq[f] || '') : (f === 'condition' ? 'Baik' : '');
+      form.elements[f].value = eq ? (eq[f] || '') : '';
     }
   }
-  form.elements.tags.value = eq && Array.isArray(eq.tags) ? eq.tags.join(', ') : '';
+  if (!formTagEditor) {
+    formTagEditor = createTagEditor(document.getElementById('formTagEditor'));
+  }
+  formTagEditor.setSuggestions(tagsByPopularity(state.equipment));
+  formTagEditor.setTags(eq && Array.isArray(eq.tags) ? eq.tags : []);
   updatePhotoPreview(eq?.photoUrl || '');
   document.getElementById('formCertFileStatus').textContent = eq?.certificateFileUrl
     ? `Terunggah: ${eq.noCertificate || eq.certificateFileUrl}`
     : 'Belum ada file terunggah';
 
   openModal('formModal');
+  form.querySelector('.modal-body').scrollTop = 0;
+}
+
+/* ---------- Quick condition status ---------- */
+function closeConditionPopover() {
+  const pop = document.getElementById('conditionPopover');
+  pop.hidden = true;
+  pop.dataset.id = '';
+}
+
+function openConditionPopover(anchor, id) {
+  const eq = state.equipment.find(x => x.id === id);
+  if (!eq) return;
+  const pop = document.getElementById('conditionPopover');
+  if (!pop.hidden && pop.dataset.id === id) {
+    closeConditionPopover();
+    return;
+  }
+  const current = eq.condition || 'Baik';
+  pop.innerHTML = `
+    <div class="popover-title">Ubah status kondisi</div>
+    ${CONDITION_OPTIONS.map(c => `
+      <button type="button" class="popover-item ${c === current ? 'is-current' : ''}" data-set-condition="${esc(c)}">
+        <span class="cond-dot-lg ${conditionClass(c)}"></span>
+        <span class="popover-item-text"><strong>${esc(c)}</strong><small>${esc(CONDITION_HINTS[c] || '')}</small></span>
+        ${c === current ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : ''}
+      </button>`).join('')}`;
+  pop.dataset.id = id;
+  pop.hidden = false;
+
+  const r = anchor.getBoundingClientRect();
+  const pw = pop.offsetWidth;
+  const ph = pop.offsetHeight;
+  let left = Math.min(r.left, window.innerWidth - pw - 12);
+  let top = r.bottom + 6;
+  if (top + ph > window.innerHeight - 12) top = Math.max(12, r.top - ph - 6);
+  pop.style.left = `${Math.max(12, left)}px`;
+  pop.style.top = `${top}px`;
+}
+
+async function updateEquipmentFields(id, patch, successMsg) {
+  try {
+    const res = await api(`/api/equipment/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(patch) });
+    const idx = state.equipment.findIndex(x => x.id === id);
+    if (idx !== -1) state.equipment[idx] = res.item;
+    populateFilterOptions();
+    renderAll();
+    if (!document.getElementById('detailModal').hidden) openDetailModal(id);
+    if (successMsg) toast(successMsg);
+    return res.item;
+  } catch (err) {
+    toast(err.message, true);
+    return null;
+  }
+}
+
+/* ---------- Tag analisis modal ---------- */
+function openTagModal(id) {
+  const eq = state.equipment.find(x => x.id === id);
+  if (!eq) return;
+  state.tagModalId = id;
+  document.getElementById('tagModalTitle').textContent = `Tag Analisis — ${eq.itemName}`;
+  document.getElementById('tagModalSub').textContent = `${eq.internalNo || eq.id}${eq.brand ? ` · ${eq.brand}` : ''}`;
+  if (!modalTagEditor) {
+    modalTagEditor = createTagEditor(document.getElementById('tagModalEditor'));
+  }
+  modalTagEditor.setSuggestions(tagsByPopularity(state.equipment));
+  modalTagEditor.setTags(eq.tags || []);
+  openModal('tagModal');
+  setTimeout(() => modalTagEditor.focus(), 50);
 }
 
 function openCalibrateModal(id) {
@@ -1232,17 +1510,13 @@ function openCalibrateModal(id) {
   form.elements.equipmentId.value = eq.id;
   form.elements.certificateFileUrl.value = '';
   document.getElementById('calCertFileStatus').textContent = 'Pilih PDF / gambar sertifikat';
-  document.getElementById('calModalSub').textContent = `${eq.itemName} (${eq.internalNo || eq.serialNo || eq.id}) · Frekuensi: ${eq.frekuensiKalibrasi || '-'}`;
+  document.getElementById('calModalSub').textContent = `${eq.itemName} (${eq.internalNo || eq.serialNo || eq.id}) · Masa berlaku: ${eq.frekuensiKalibrasi || '-'}`;
 
   form.elements.calibrationDate.value = state.todayDate;
   form.elements.vendor.value = eq.pilihanVendor || eq.vendor || '';
 
   const updateNext = () => {
-    const d = form.elements.calibrationDate.value;
-    const yrs = parseFrequencyYears(eq.frekuensiKalibrasi);
-    if (yrs === 'lifetime') form.elements.plannedNextDate.value = 'Lifetime';
-    else if (typeof yrs === 'number' && isIsoDate(d)) form.elements.plannedNextDate.value = addYearsToIso(d, yrs);
-    else form.elements.plannedNextDate.value = '';
+    form.elements.plannedNextDate.value = computeNextCalibrationDate(form.elements.calibrationDate.value, eq.frekuensiKalibrasi);
   };
   updateNext();
   form.elements.calibrationDate.onchange = updateNext;
@@ -1364,7 +1638,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     switchTab('scanner');
     document.getElementById('scanCodeInput').focus();
   });
-  document.getElementById('btnOpenImport').addEventListener('click', () => openModal('importModal'));
+  document.getElementById('btnOpenImport').addEventListener('click', () => {
+    document.querySelectorAll('details.menu[open]').forEach(d => d.removeAttribute('open'));
+    openModal('importModal');
+  });
   document.getElementById('btnPrintReport').addEventListener('click', () => {
     document.body.classList.remove('print-labels-mode');
     switchTab('report');
@@ -1445,7 +1722,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.querySelectorAll('.seg-btn[data-planner]').forEach(btn => {
     btn.addEventListener('click', () => {
       state.plannerMode = btn.dataset.planner;
-      document.querySelectorAll('.seg-btn[data-planner]').forEach(b => b.classList.toggle('active', b === btn));
+      state.calSelectedDay = null;
       renderAll();
     });
   });
@@ -1453,6 +1730,64 @@ document.addEventListener('DOMContentLoaded', async () => {
     state.plannerOnlyActionable = e.target.checked;
     renderAll();
   });
+
+  document.getElementById('plannerContent').addEventListener('click', (e) => {
+    const nav = e.target.closest('[data-cal-nav]');
+    if (nav) {
+      state.calMonth = shiftMonth(state.calMonth || state.todayDate.slice(0, 7), Number(nav.dataset.calNav));
+      state.calSelectedDay = null;
+      renderAll();
+      return;
+    }
+    if (e.target.closest('[data-cal-today]')) {
+      state.calMonth = state.todayDate.slice(0, 7);
+      state.calSelectedDay = null;
+      renderAll();
+      return;
+    }
+    if (e.target.closest('[data-cal-clear]')) {
+      state.calSelectedDay = null;
+      renderAll();
+      return;
+    }
+    if (e.target.closest('[data-cal-backlog]')) {
+      jumpToEquipmentWithFilter({ status: 'outdate' });
+      return;
+    }
+    const day = e.target.closest('[data-cal-day]');
+    if (day) {
+      state.calSelectedDay = state.calSelectedDay === day.dataset.calDay ? null : day.dataset.calDay;
+      renderAll();
+      if (state.calSelectedDay && window.matchMedia('(max-width: 1100px)').matches) {
+        document.querySelector('.cal-side')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  });
+
+  document.getElementById('btnSaveTags').addEventListener('click', async () => {
+    const id = state.tagModalId;
+    if (!id || !modalTagEditor) return;
+    const tags = modalTagEditor.getTags();
+    const saved = await updateEquipmentFields(id, { tags }, 'Tag analisis disimpan.');
+    if (saved) closeModal('tagModal');
+  });
+
+  const eqForm = document.getElementById('equipmentForm');
+  eqForm.elements.frekuensiKalibrasi.addEventListener('change', autoFillPlannedDate);
+  eqForm.elements.lastCalibrationDate.addEventListener('change', autoFillPlannedDate);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const pop = document.getElementById('conditionPopover');
+    if (!pop.hidden) {
+      closeConditionPopover();
+      return;
+    }
+    const open = [...document.querySelectorAll('.modal-backdrop')].filter(m => !m.hidden).pop();
+    if (open) closeModal(open.id);
+  });
+  window.addEventListener('scroll', closeConditionPopover, { passive: true });
+  window.addEventListener('resize', closeConditionPopover);
 
   // Report filters
   document.getElementById('reportFilterStatus').addEventListener('change', (e) => {
@@ -1466,10 +1801,30 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Delegated actions & tag clicks
   document.body.addEventListener('click', (e) => {
+    const setCond = e.target.closest('[data-set-condition]');
+    if (setCond) {
+      const id = document.getElementById('conditionPopover').dataset.id;
+      const cond = setCond.dataset.setCondition;
+      closeConditionPopover();
+      const eq = state.equipment.find(x => x.id === id);
+      if (eq && eq.condition !== cond) {
+        updateEquipmentFields(id, { condition: cond }, `Status "${eq.itemName}" → ${cond}`);
+      }
+      return;
+    }
+    if (!e.target.closest('#conditionPopover') && !e.target.closest('[data-action="cond-menu"]')) {
+      closeConditionPopover();
+    }
+    if (!e.target.closest('details.menu')) {
+      document.querySelectorAll('details.menu[open]').forEach(d => d.removeAttribute('open'));
+    }
+
     const tagBtn = e.target.closest('[data-tag-click]');
     if (tagBtn) {
       const clickedTag = tagBtn.dataset.tagClick;
       const nextTag = state.filters.tag === clickedTag ? 'all' : clickedTag;
+      document.querySelectorAll('.modal-backdrop').forEach(m => { m.hidden = true; });
+      syncBodyScrollLock();
       jumpToEquipmentWithFilter({ tag: nextTag });
       return;
     }
@@ -1485,6 +1840,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const action = actionEl.dataset.action;
     const id = actionEl.dataset.id;
 
+    if (action === 'cond-menu') {
+      openConditionPopover(actionEl, id);
+      return;
+    }
+    if (action === 'tags') {
+      openTagModal(id);
+      return;
+    }
     if (action === 'detail') openDetailModal(id);
     else if (action === 'edit') {
       closeModal('detailModal');
@@ -1509,7 +1872,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
     backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) backdrop.hidden = true;
+      if (e.target === backdrop) closeModal(backdrop.id);
     });
   });
 
@@ -1569,6 +1932,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Submit Equipment Form (Add / Edit)
   document.getElementById('equipmentForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    document.getElementById('formTagsHidden').value = formTagEditor ? formTagEditor.getTags().join('|') : '';
     const fd = new FormData(e.target);
     const payload = Object.fromEntries(fd.entries());
     const id = payload.id;

@@ -1,0 +1,13 @@
+{
+  "name": "Petro Equipment",
+  "short_name": "Petro Equip",
+  "description": "Cek kalibrasi & kondisi alat laboratorium petroleum dari HP",
+  "start_url": "/m",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ECECEC",
+  "theme_color": "#282F44",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

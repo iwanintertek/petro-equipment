@@ -6,6 +6,7 @@
   "description": "Aplikasi Manajemen Kalibrasi Instrumen Laboratorium Petroleum",
   "scripts": {
     "start": "node server.mjs",
-    "seed": "node lib/seed.mjs"
+    "seed": "node lib/seed.mjs",
+    "test": "node tests/verify.mjs"
   }
 }
