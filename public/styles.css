@@ -3292,6 +3292,111 @@ select {
 }
 
 /* ---------------------------------------------------------
+   Bulk certificate upload
+   --------------------------------------------------------- */
+.modal-xl {
+  max-width: 1120px;
+}
+
+.import-hint code {
+  font-size: 0.78rem;
+  word-break: break-all;
+}
+
+.cert-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+}
+
+.cert-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.cert-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-subtle);
+  text-align: left;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cert-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.cert-table tr:last-child td { border-bottom: 0; }
+.cert-table tr.cert-status-ambiguous { background: var(--warning-bg); }
+.cert-table tr.cert-status-none { background: var(--danger-bg); }
+.cert-table tr.is-excluded { opacity: 0.55; }
+
+.cert-col-check { width: 28px; }
+.cert-col-check input { margin-top: 3px; }
+.cert-col-file { min-width: 240px; max-width: 360px; }
+.cert-col-eq { min-width: 260px; }
+.cert-col-date { width: 150px; }
+.cert-col-result { width: 96px; }
+
+.cert-table input[type="text"],
+.cert-table input[type="date"],
+.cert-table select {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 0.82rem;
+}
+
+.cert-file {
+  font-weight: 600;
+  word-break: break-word;
+  margin-bottom: 4px;
+}
+
+.cert-badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid;
+}
+
+.cert-badge-match { color: var(--success); background: var(--success-bg); border-color: var(--success-border); }
+.cert-badge-ambiguous { color: var(--warning); background: var(--surface); border-color: var(--warning-border); }
+.cert-badge-none { color: var(--danger); background: var(--surface); border-color: var(--danger-border); }
+
+.cert-cands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.cert-cand {
+  cursor: pointer;
+  font-size: 0.72rem;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cert-table .cell-sub { margin-top: 4px; font-size: 0.72rem; }
+.cert-warn { color: var(--danger); font-weight: 600; }
+
+@media (max-width: 640px) {
+  .modal-xl { max-width: none; }
+}
+
+/* ---------------------------------------------------------
    Account (sidebar + modal)
    --------------------------------------------------------- */
 .side-account {

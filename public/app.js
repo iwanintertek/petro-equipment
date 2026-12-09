@@ -1882,6 +1882,238 @@ function bindImportModal() {
   });
 }
 
+/* ---------------- BULK CERTIFICATE UPLOAD ---------------- */
+const certBulk = { files: [], rows: null, busy: false };
+// Same rule as lib/certificateBulk.mjs SAME_CYCLE_DAYS.
+const CERT_SAME_CYCLE_DAYS = 120;
+
+const fmtIsoDate = (iso) => {
+  if (!isIsoDate(iso)) return iso || '—';
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+const certEqLabel = (eq) => [eq.id, eq.itemName, eq.serialNo, eq.internalNo].filter(Boolean).join(' · ');
+const certEqIdFromInput = (value) => {
+  const m = String(value || '').trim().match(/^(EQ-\d+)\b/i);
+  const id = m ? m[1].toUpperCase() : '';
+  return state.equipment.some(e => e.id === id) ? id : '';
+};
+
+function resetCertBulkModal(clearFiles = false) {
+  certBulk.rows = null;
+  if (clearFiles) {
+    certBulk.files = [];
+    document.getElementById('certBulkInput').value = '';
+  }
+  document.getElementById('certBulkSetup').hidden = false;
+  const preview = document.getElementById('certBulkPreview');
+  preview.hidden = true;
+  preview.innerHTML = '';
+  document.getElementById('btnCertBulkBack').hidden = true;
+  const btn = document.getElementById('btnCertBulkSubmit');
+  btn.textContent = 'Cocokkan File';
+  btn.disabled = false;
+}
+
+function certBulkRowHtml(r) {
+  const eq = state.equipment.find(e => e.id === r.equipmentId);
+  const statusLabel = { match: 'Cocok', ambiguous: 'Perlu dicek', none: 'Tidak ditemukan' }[r.status];
+  const chips = r.status !== 'match' && r.candidates.length
+    ? `<div class="cert-cands">${r.candidates.slice(0, 4).map(c => `
+        <button type="button" class="tag-chip cert-cand" data-cand="${esc(c.id)}" title="${esc(certEqLabel(c))}">
+          ${esc(c.id)} · ${esc(c.itemName)}${c.serialNo ? ` · ${esc(c.serialNo)}` : ''}
+        </button>`).join('')}</div>`
+    : '';
+  const dateNote = r.datesFound.length > 1
+    ? `<div class="cell-sub">Di nama file: ${r.datesFound.map(fmtIsoDate).join(', ')}</div>`
+    : r.datesFound.length ? '' : '<div class="cell-sub cert-warn">Tidak ada tanggal di nama file</div>';
+  return `
+    <tr data-row="${r.index}" class="cert-status-${r.status}">
+      <td class="cert-col-check"><input type="checkbox" data-f="include" ${r.include ? 'checked' : ''} aria-label="Simpan file ini" /></td>
+      <td class="cert-col-file">
+        <div class="cert-file" title="${esc(r.filename)}">${esc(r.filename)}</div>
+        <span class="cert-badge cert-badge-${r.status}">${statusLabel}</span>
+        ${chips}
+      </td>
+      <td class="cert-col-eq">
+        <input type="text" data-f="eq" list="certBulkEqList" placeholder="Ketik nama / serial / EQ-…" value="${eq ? esc(certEqLabel(eq)) : ''}" />
+        <div class="cell-sub" data-f="note"></div>
+      </td>
+      <td class="cert-col-date">
+        <input type="date" data-f="date" value="${esc(r.calibrationDate)}" />
+        ${dateNote}
+      </td>
+      <td class="cert-col-result">
+        <select data-f="result">
+          <option value="OK" ${r.result === 'OK' ? 'selected' : ''}>OK</option>
+          <option value="Not Ok" ${r.result === 'Not Ok' ? 'selected' : ''}>Not Ok</option>
+        </select>
+      </td>
+    </tr>`;
+}
+
+/** Notes per row (older than current data, same instrument twice) and the summary/button. */
+function refreshCertBulkNotes() {
+  const rows = certBulk.rows || [];
+  const usage = new Map();
+  for (const r of rows) if (r.include && r.equipmentId) usage.set(r.equipmentId, (usage.get(r.equipmentId) || 0) + 1);
+  for (const r of rows) {
+    const tr = document.querySelector(`#certBulkPreview tr[data-row="${r.index}"]`);
+    if (!tr) continue;
+    const eq = state.equipment.find(e => e.id === r.equipmentId);
+    const notes = [];
+    if (eq) {
+      notes.push(`Kalibrasi sekarang: ${fmtIsoDate(eq.lastCalibrationDate)} · ${eq.frekuensiKalibrasi || 'masa berlaku belum diisi'}`);
+      if (isIsoDate(eq.lastCalibrationDate) && isIsoDate(r.calibrationDate) && r.calibrationDate < eq.lastCalibrationDate) {
+        const days = (Date.parse(eq.lastCalibrationDate) - Date.parse(r.calibrationDate)) / 86400000;
+        notes.push(days > CERT_SAME_CYCLE_DAYS
+          ? '<span class="cert-warn">Sertifikat siklus sebelumnya: hanya masuk riwayat, data sekarang tetap</span>'
+          : `Tanggal dikoreksi: ${fmtIsoDate(eq.lastCalibrationDate)} &rarr; ${fmtIsoDate(r.calibrationDate)}`);
+      }
+      if (r.include && usage.get(r.equipmentId) > 1) {
+        notes.push('<span class="cert-warn">Alat ini dipilih untuk lebih dari satu file, yang tanggalnya terbaru dipakai</span>');
+      }
+    }
+    tr.querySelector('[data-f="note"]').innerHTML = notes.join('<br>');
+    tr.classList.toggle('is-excluded', !r.include);
+  }
+  const included = rows.filter(r => r.include);
+  const incomplete = included.filter(r => !r.equipmentId || !isIsoDate(r.calibrationDate)).length;
+  const counts = { match: 0, ambiguous: 0, none: 0 };
+  rows.forEach(r => counts[r.status]++);
+  document.getElementById('certBulkSummary').innerHTML = `
+    <div class="import-stat tone-success"><b>${counts.match}</b><span>cocok otomatis</span></div>
+    <div class="import-stat tone-warning"><b>${counts.ambiguous}</b><span>perlu dicek</span></div>
+    <div class="import-stat ${counts.none ? 'tone-danger' : ''}"><b>${counts.none}</b><span>tidak ditemukan</span></div>
+    <div class="import-stat"><b>${included.length}</b><span>akan disimpan</span></div>`;
+  const btn = document.getElementById('btnCertBulkSubmit');
+  btn.disabled = included.length === 0 || incomplete > 0;
+  btn.textContent = incomplete
+    ? `${incomplete} file belum lengkap (alat / tanggal)`
+    : included.length ? `Upload & Simpan ${included.length} Sertifikat` : 'Belum ada file dipilih';
+}
+
+function renderCertBulkPreview() {
+  const rows = certBulk.rows;
+  document.getElementById('certBulkEqList').innerHTML = state.equipment
+    .map(eq => `<option value="${esc(certEqLabel(eq))}"></option>`).join('');
+  const el = document.getElementById('certBulkPreview');
+  el.innerHTML = `
+    <div class="import-stats" id="certBulkSummary"></div>
+    <p class="card-sub">Baris kuning/merah: pilih alatnya (klik salah satu saran, atau ketik di kolom Alat), lalu centang. Kosongkan centang untuk melewati file.</p>
+    <div class="cert-table-wrap">
+      <table class="cert-table">
+        <thead><tr><th></th><th>File</th><th>Alat</th><th>Tgl Kalibrasi</th><th>Hasil</th></tr></thead>
+        <tbody>${rows.map(certBulkRowHtml).join('')}</tbody>
+      </table>
+    </div>`;
+  refreshCertBulkNotes();
+}
+
+function bindCertBulkModal() {
+  document.getElementById('btnOpenCertBulk').addEventListener('click', () => {
+    document.querySelectorAll('details.menu[open]').forEach(d => d.removeAttribute('open'));
+    resetCertBulkModal(true);
+    openModal('certBulkModal');
+  });
+  document.getElementById('certBulkInput').addEventListener('change', (e) => {
+    certBulk.files = [...(e.target.files || [])];
+    resetCertBulkModal();
+  });
+  document.getElementById('btnCertBulkBack').addEventListener('click', () => resetCertBulkModal());
+
+  const preview = document.getElementById('certBulkPreview');
+  const rowOf = (el) => certBulk.rows?.[Number(el.closest('tr[data-row]')?.dataset.row)];
+  const setEquipment = (tr, r, id) => {
+    r.equipmentId = id;
+    if (id && isIsoDate(r.calibrationDate)) {
+      r.include = true;
+      tr.querySelector('[data-f="include"]').checked = true;
+    }
+  };
+  preview.addEventListener('click', (e) => {
+    const cand = e.target.closest('[data-cand]');
+    if (!cand) return;
+    const tr = cand.closest('tr');
+    const r = rowOf(cand);
+    const eq = state.equipment.find(x => x.id === cand.dataset.cand);
+    if (!r || !eq) return;
+    tr.querySelector('[data-f="eq"]').value = certEqLabel(eq);
+    setEquipment(tr, r, eq.id);
+    refreshCertBulkNotes();
+  });
+  const onEdit = (e) => {
+    const r = rowOf(e.target);
+    if (!r) return;
+    const tr = e.target.closest('tr');
+    const f = e.target.dataset.f;
+    if (f === 'include') r.include = e.target.checked;
+    if (f === 'eq') setEquipment(tr, r, certEqIdFromInput(e.target.value));
+    if (f === 'date') {
+      r.calibrationDate = e.target.value;
+      if (r.equipmentId && isIsoDate(r.calibrationDate)) setEquipment(tr, r, r.equipmentId);
+    }
+    if (f === 'result') r.result = e.target.value;
+    refreshCertBulkNotes();
+  };
+  preview.addEventListener('change', onEdit);
+  preview.addEventListener('input', (e) => { if (e.target.dataset.f === 'eq') onEdit(e); });
+
+  document.getElementById('certBulkForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (certBulk.busy) return;
+    const btn = document.getElementById('btnCertBulkSubmit');
+    const label = btn.textContent;
+    certBulk.busy = true;
+    btn.disabled = true;
+    try {
+      if (!certBulk.rows) {
+        if (!certBulk.files.length) throw new Error('Pilih file sertifikat terlebih dahulu.');
+        const tooBig = certBulk.files.find(f => f.size > 15 * 1024 * 1024);
+        if (tooBig) throw new Error(`File terlalu besar (maks 15 MB): ${tooBig.name}`);
+        btn.textContent = 'Mencocokkan…';
+        const res = await api('/api/certificates/bulk-preview', {
+          method: 'POST',
+          body: JSON.stringify({ filenames: certBulk.files.map(f => f.name) })
+        });
+        certBulk.rows = res.rows.map(r => ({ ...r, include: r.status === 'match' && isIsoDate(r.calibrationDate) }));
+        document.getElementById('certBulkSetup').hidden = true;
+        document.getElementById('certBulkPreview').hidden = false;
+        document.getElementById('btnCertBulkBack').hidden = false;
+        renderCertBulkPreview();
+        document.querySelector('#certBulkModal .modal-body').scrollTop = 0;
+        return;
+      }
+
+      const chosen = certBulk.rows.filter(r => r.include);
+      const items = [];
+      for (const [i, r] of chosen.entries()) {
+        btn.textContent = `Mengunggah ${i + 1}/${chosen.length}…`;
+        const up = await uploadFile('certificate', certBulk.files[r.index]);
+        items.push({
+          equipmentId: r.equipmentId,
+          calibrationDate: r.calibrationDate,
+          result: r.result,
+          noCertificate: r.filename,
+          certificateFileUrl: up.url
+        });
+      }
+      btn.textContent = 'Menyimpan…';
+      const res = await api('/api/certificates/bulk-apply', { method: 'POST', body: JSON.stringify({ items }) });
+      const a = res.applied || {};
+      closeModal('certBulkModal');
+      resetCertBulkModal(true);
+      toast(`${a.total} sertifikat tersimpan${a.historyOnlyCount ? ` (${a.historyOnlyCount} lebih lama, hanya masuk riwayat)` : ''}.`);
+      await loadAndRender();
+    } catch (err) {
+      toast(err.message, true);
+      btn.textContent = label;
+      if (certBulk.rows) refreshCertBulkNotes(); else btn.disabled = false;
+    } finally {
+      certBulk.busy = false;
+    }
+  });
+}
+
 /* ---------------- ACCOUNT ---------------- */
 let currentUsername = '';
 
@@ -2355,6 +2587,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Import / update from Excel
   bindImportModal();
+  bindCertBulkModal();
   bindAccount();
 
   // Edit Meta

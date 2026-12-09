@@ -118,6 +118,7 @@
               </summary>
               <div class="menu-list">
                 <button type="button" class="menu-item" id="btnOpenImport">Import / Update Excel</button>
+                <button type="button" class="menu-item" id="btnOpenCertBulk">Upload Sertifikat Massal</button>
                 <a class="menu-item" href="/api/export/database.xlsx" download>Export Excel (.xlsx)</a>
                 <a class="menu-item" href="/api/export-csv" download>Export CSV</a>
                 <button type="button" class="menu-item" id="btnPrintReport">Cetak Laporan</button>
@@ -713,6 +714,41 @@
           <button type="button" class="btn btn-secondary" id="btnImportBack" hidden>Kembali</button>
           <button type="button" class="btn btn-secondary" data-close="importModal">Batal</button>
           <button type="submit" class="btn btn-primary" id="btnImportSubmit">Cek Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BULK CERTIFICATE UPLOAD -->
+  <div class="modal-backdrop" id="certBulkModal" hidden>
+    <div class="modal modal-xl" role="dialog" aria-modal="true" aria-labelledby="certBulkModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="certBulkModalTitle">Upload Sertifikat Massal</h2>
+          <p class="modal-sub">Alat dicocokkan lewat nomor seri / Internal No. di nama file, tanggal kalibrasi diambil dari nama file. Semua bisa dikoreksi sebelum disimpan.</p>
+        </div>
+        <button class="btn-icon" data-close="certBulkModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="certBulkForm" class="modal-form">
+        <div class="modal-body">
+          <div id="certBulkSetup" class="form-grid">
+            <label class="span-2">
+              <span>File Sertifikat (PDF / gambar, boleh banyak sekaligus)</span>
+              <input type="file" id="certBulkInput" accept=".pdf,image/*" multiple />
+            </label>
+            <div class="span-2 import-hint">
+              <strong>Format nama file:</strong> sertakan nomor seri alat dan tanggal, misalnya
+              <code>THERMOMETER 5 C_ASTM S 5 C - 11_2204650_21APR2026_EKI - 260380 V_20 April 2026.pdf</code>.
+              Kalau ada dua tanggal, yang <b>paling akhir</b> dipakai sebagai tanggal kalibrasi. Tanggal rencana berikutnya dihitung dari masa berlaku alat. Database di-backup otomatis sebelum disimpan.
+            </div>
+          </div>
+          <div id="certBulkPreview" hidden></div>
+          <datalist id="certBulkEqList"></datalist>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btnCertBulkBack" hidden>Kembali</button>
+          <button type="button" class="btn btn-secondary" data-close="certBulkModal">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btnCertBulkSubmit">Cocokkan File</button>
         </div>
       </form>
     </div>

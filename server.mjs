@@ -5,7 +5,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseCalibrationSpreadsheet, serializeCalibrationSpreadsheet } from './lib/csvParser.mjs';
 import {
-  computeNextCalibrationDate,
   inferInitialCondition,
   inferInitialTags,
   normalizeConditionLabel,
@@ -22,6 +21,7 @@ import {
   applyUpdatePlan,
   summarizePlan
 } from './lib/importer.mjs';
+import { planCertificateBatch, applyCalibration } from './lib/certificateBulk.mjs';
 import {
   createAuthStore,
   parseCookies,
@@ -513,41 +513,56 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: 'Tanggal kalibrasi harus berformat YYYY-MM-DD.' });
       }
 
-      let plannedNext = String(body.plannedNextDate || '').trim();
-      if (!plannedNext) {
-        plannedNext = computeNextCalibrationDate(calDate, item.frekuensiKalibrasi);
-      }
-
-      const vendorUsed = String(body.vendor || item.pilihanVendor || item.vendor || '').trim();
-      const certNo = String(body.noCertificate || '').trim();
-      const certUrl = String(body.certificateFileUrl || '').trim();
-      const result = String(body.result || 'OK').trim();
-      const notes = String(body.notes || '').trim();
-
-      item.lastCalibrationDate = calDate;
-      if (plannedNext) item.plannedCalibrationDate = plannedNext;
-      if (vendorUsed) item.vendor = vendorUsed;
-      if (certNo) item.noCertificate = certNo;
-      if (certUrl) item.certificateFileUrl = certUrl;
-      item.statusCalibrate = result === 'Not Ok' ? 'Needs Calibrate' : '';
-
-      const histEntry = {
-        id: `HIST-${id}-${Date.now()}`,
-        equipmentId: id,
-        itemName: item.itemName,
-        internalNo: item.internalNo,
-        calibrationDate: calDate,
-        plannedNextDate: item.plannedCalibrationDate,
-        vendor: vendorUsed || '-',
-        noCertificate: certNo || '-',
-        certificateFileUrl: certUrl || '',
-        result,
-        notes
-      };
-      db.history.unshift(histEntry);
+      const { historyEntry } = applyCalibration(db, item, body);
       saveDb(db);
 
-      return sendJson(res, 200, { item, historyEntry: histEntry });
+      return sendJson(res, 200, { item, historyEntry });
+    }
+
+    // Bulk certificate upload: preview by file name, then apply after the files are uploaded.
+    if (pathname === '/api/certificates/bulk-preview' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const filenames = Array.isArray(body.filenames) ? body.filenames.map(f => String(f || '')) : [];
+      if (filenames.length === 0) return sendJson(res, 400, { error: 'Pilih file sertifikat terlebih dahulu.' });
+      if (filenames.length > 500) return sendJson(res, 400, { error: 'Maksimal 500 file sekali upload.' });
+      return sendJson(res, 200, { rows: planCertificateBatch(ensureDb(), filenames) });
+    }
+
+    if (pathname === '/api/certificates/bulk-apply' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const items = Array.isArray(body.items) ? body.items : [];
+      if (items.length === 0) return sendJson(res, 400, { error: 'Tidak ada sertifikat untuk disimpan.' });
+      const db = ensureDb();
+      const byId = new Map(db.equipment.map(e => [e.id, e]));
+      for (const [i, it] of items.entries()) {
+        if (!byId.has(String(it.equipmentId || ''))) {
+          return sendJson(res, 400, { error: `File ke-${i + 1}: alat belum dipilih atau tidak ditemukan.` });
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(it.calibrationDate || ''))) {
+          return sendJson(res, 400, { error: `File ke-${i + 1}: tanggal kalibrasi belum diisi.` });
+        }
+        if (!/^\/uploads\/certificate\/[^/]+$/.test(String(it.certificateFileUrl || ''))) {
+          return sendJson(res, 400, { error: `File ke-${i + 1}: file sertifikat belum terunggah.` });
+        }
+      }
+      backupDb('before-bulk-certificates');
+      // Oldest first, so when one instrument gets several certificates the newest one ends up current.
+      const ordered = [...items].sort((a, b) => String(a.calibrationDate).localeCompare(String(b.calibrationDate)));
+      let currentCount = 0;
+      let historyOnlyCount = 0;
+      for (const it of ordered) {
+        const { historyOnly } = applyCalibration(db, byId.get(String(it.equipmentId)), {
+          calibrationDate: it.calibrationDate,
+          noCertificate: it.noCertificate,
+          certificateFileUrl: it.certificateFileUrl,
+          result: it.result,
+          notes: 'Upload sertifikat massal',
+          keepNewer: true
+        });
+        if (historyOnly) historyOnlyCount++; else currentCount++;
+      }
+      saveDb(db);
+      return sendJson(res, 200, { applied: { total: items.length, currentCount, historyOnlyCount } });
     }
 
     // Preventive Maintenance attachments

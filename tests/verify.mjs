@@ -19,6 +19,7 @@ import { buildXlsx } from '../lib/xlsxWriter.mjs';
 import { readXlsx, excelSerialToIso } from '../lib/xlsxReader.mjs';
 import { readSpreadsheet, extractRecords, planUpdate, applyUpdatePlan, normalizeDateValue } from '../lib/importer.mjs';
 import { createAuthStore } from '../lib/auth.mjs';
+import { findDatesInFilename, planCertificateBatch, applyCalibration } from '../lib/certificateBulk.mjs';
 
 const raw = fs.readFileSync(new URL('../data/raw_calibration.csv', import.meta.url), 'utf8');
 const parsed = parseCalibrationSpreadsheet(raw);
@@ -202,6 +203,64 @@ assert.equal(rt.additions.length, 0);
   assert.equal(planUpdate(withStickers, ex).updates.length, 0);
 }
 
+// ---------- Bulk certificate upload ----------
+{
+  const sample = 'THERMOMETER 5 C_ASTM S 5 C - 11_2204650_21APR2026_EKI - 260380 V_20 April 2026.pdf';
+  assert.deepEqual(findDatesInFilename(sample), ['2026-04-21', '2026-04-20']);
+  assert.deepEqual(findDatesInFilename('PRESSURE GAUGE_E2016-01-1B_23JAN2026.pdf'), ['2026-01-23']);
+  assert.deepEqual(findDatesInFilename('Oven 3 Agustus 2026.pdf'), ['2026-08-03']);
+  assert.deepEqual(findDatesInFilename('x 2026-04-20.pdf'), ['2026-04-20']);
+  assert.deepEqual(findDatesInFilename('x 31-02-2026.pdf'), [], 'impossible dates are ignored');
+  assert.deepEqual(findDatesInFilename('Memmert UN 200 - EKI - 260096 B.pdf'), []);
+
+  const certDb = {
+    equipment: [
+      { id: 'EQ-0172', itemName: 'Thermometer 5C', serialNo: 'ASTM S5C-11 ; 2204650', internalNo: 'INT/PET/CHE/T.06', frekuensiKalibrasi: '1 Tahun', lastCalibrationDate: '2025-04-21' },
+      { id: 'EQ-0168', itemName: 'Thermometer 5C', serialNo: 'ASTM S5C-11 ; 2204651', internalNo: '', frekuensiKalibrasi: '1 Tahun', lastCalibrationDate: '' },
+      { id: 'EQ-0068', itemName: 'Hydrometer', serialNo: 'Cat No 11-556C; S/N 701041', internalNo: '', frekuensiKalibrasi: '1 Tahun' },
+      { id: 'EQ-0039', itemName: 'Flowmeter', serialNo: '56056', internalNo: '' },
+      { id: 'EQ-0103', itemName: 'Micro Carbon Residue (Oven)', serialNo: 'ACR-M3;SN : 56056', internalNo: '' },
+      { id: 'EQ-0090', itemName: 'Buret', serialNo: 'Class A/ N/A', internalNo: '' }
+    ],
+    history: []
+  };
+  const [thermo, hydro, shared, buret, nothing] = planCertificateBatch(certDb, [
+    sample,
+    'Hydrometer 0.820-0.890 - 701041 (B12251075).pdf',
+    '02. Flowmeter MCRT (56056) - ES.11289.25122619.pdf',
+    'Buret 25 mL - EKI-250816 A (Not Ok).pdf',
+    'Random scan.pdf'
+  ]);
+  assert.equal(thermo.status, 'match');
+  assert.equal(thermo.equipmentId, 'EQ-0172', 'serial number in the name picks the instrument, not the sibling with the same name');
+  assert.equal(thermo.calibrationDate, '2026-04-20', 'the last date in the name is the calibration date');
+  assert.equal(hydro.equipmentId, 'EQ-0068', '"S/N 701041" matches the bare number');
+  assert.equal(shared.status, 'ambiguous', 'a serial shared by two instruments is never guessed');
+  assert.deepEqual(shared.candidates.slice(0, 2).map(c => c.id).sort(), ['EQ-0039', 'EQ-0103']);
+  assert.notEqual(buret.status, 'match', 'N/A serials never match automatically');
+  assert.equal(buret.result, 'Not Ok');
+  assert.equal(nothing.status, 'none');
+
+  const eq = certDb.equipment[0];
+  const applied = applyCalibration(certDb, eq, { calibrationDate: '2026-04-20', noCertificate: sample, certificateFileUrl: '/uploads/certificate/x.pdf', keepNewer: true });
+  assert.equal(applied.historyOnly, false);
+  assert.equal(eq.lastCalibrationDate, '2026-04-20');
+  assert.equal(eq.plannedCalibrationDate, '2027-04-20');
+  assert.equal(eq.noCertificate, sample);
+  assert.equal(eq.certificateFileUrl, '/uploads/certificate/x.pdf');
+  // A few days older = correction of the same calibration (issue date vs calibration date): applied.
+  const corrected = applyCalibration(certDb, eq, { calibrationDate: '2026-04-18', noCertificate: sample, certificateFileUrl: '/uploads/certificate/x.pdf', keepNewer: true });
+  assert.equal(corrected.historyOnly, false);
+  assert.equal(eq.lastCalibrationDate, '2026-04-18');
+  assert.equal(eq.plannedCalibrationDate, '2027-04-18');
+  applyCalibration(certDb, eq, { calibrationDate: '2026-04-20', noCertificate: sample, certificateFileUrl: '/uploads/certificate/x.pdf', keepNewer: true });
+  const older = applyCalibration(certDb, eq, { calibrationDate: '2025-04-21', noCertificate: 'old.pdf', certificateFileUrl: '/uploads/certificate/old.pdf', keepNewer: true });
+  assert.equal(older.historyOnly, true, 'an older certificate does not replace a newer one');
+  assert.equal(eq.lastCalibrationDate, '2026-04-20');
+  assert.equal(eq.noCertificate, sample);
+  assert.equal(certDb.history.length, 4, 'every certificate is in the history');
+}
+
 // ---------- Auth ----------
 const authDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pe-auth-'));
 const authStore = createAuthStore(authDir);
@@ -220,4 +279,4 @@ assert.equal(authStore.verifyToken(token), null, 'password change must end old s
 assert.equal(createAuthStore(authDir).hasUsers(), true, 'accounts persist on disk');
 fs.rmSync(authDir, { recursive: true, force: true });
 
-console.log('ALL UNIT CHECKS PASSED: 293 items, condition, tags, validity progress bar, QR/Barcode SVG, anomalies, CSV round-trip, Excel update import, login.');
+console.log('ALL UNIT CHECKS PASSED: 293 items, condition, tags, validity progress bar, QR/Barcode SVG, anomalies, CSV round-trip, Excel update import, bulk certificates, login.');
