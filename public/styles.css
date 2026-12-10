@@ -3503,3 +3503,89 @@ select {
 .btn[hidden] {
   display: none;
 }
+
+/* Condition change log & note modal */
+.cond-log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cond-log-head .cell-sub {
+  margin: 0 0 0 4px;
+}
+
+.cond-log-note {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.cond-change-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.cond-note-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.cond-note-label textarea {
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  resize: vertical;
+}
+
+.btn-icon-sm:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.btn-icon-sm:disabled:hover {
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+/* Table action column: labeled buttons stacked, icon tools below */
+.row-actions-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 104px;
+  margin-left: auto;
+}
+
+.row-actions-stack > .btn {
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+}
+
+.row-actions-stack > .btn svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.row-actions-stack > .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.row-actions-icons {
+  display: flex;
+  justify-content: space-between;
+}

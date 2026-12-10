@@ -1,7 +1,9 @@
 import {
   computeEquipmentStatus,
   computeCalibrationProgress,
-  CONDITION_OPTIONS
+  computeNextCalibrationDate,
+  CONDITION_OPTIONS,
+  FREQUENCY_OPTIONS
 } from './statusEngine.mjs';
 import {
   esc,
@@ -35,7 +37,8 @@ const m = {
   scanning: false,
   scanTimer: null,
   torchOn: false,
-  tagEditor: null
+  tagEditor: null,
+  pendingCondition: ''
 };
 
 const $ = (id) => document.getElementById(id);
@@ -57,6 +60,48 @@ async function api(url, options = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
+}
+
+async function uploadFile(category, file, filename = file.name) {
+  const res = await fetch(`/api/upload?category=${encodeURIComponent(category)}&filename=${encodeURIComponent(filename)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    body: file
+  });
+  if (redirectIfUnauthorized(res)) throw new Error('Sesi berakhir, silakan login kembali.');
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Gagal mengunggah file.');
+  return data;
+}
+
+/** Shrinks a phone photo (often 4–12 MB) to max 1600px JPEG before upload. Falls back to the original. */
+async function shrinkImage(file, maxSide = 1600) {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif') return file;
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 1.5 * 1024 * 1024) return file;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.85));
+    return blob && blob.size < file.size ? blob : file;
+  } catch {
+    return file;
+  }
+}
+
+async function uploadPhoto(file) {
+  const small = await shrinkImage(file);
+  const base = (file.name || 'foto').replace(/\.[^.]+$/, '') || 'foto';
+  return uploadFile('photo', small, small === file ? (file.name || 'foto.jpg') : `${base}.jpg`);
+}
+
+function formatDateTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso || '-';
+  return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function statusOf(eq) {
@@ -205,18 +250,30 @@ function renderItemView(id) {
   const pr = computeCalibrationProgress(eq, m.todayDate);
   const hist = m.history.filter(h => h.equipmentId === id).slice(0, 5);
   const pm = eq.pmFiles || [];
+  const condLog = eq.conditionLog || [];
   const cond = eq.condition || 'Baik';
+  m.pendingCondition = '';
 
   $('mTitle').textContent = eq.itemName;
   $('mSub').textContent = eq.internalNo || eq.id;
 
   host.innerHTML = `
-    <div class="m-item-hero ${eq.photoUrl ? 'has-photo' : ''}">
-      ${eq.photoUrl ? `<img src="${esc(eq.photoUrl)}" alt="${esc(eq.itemName)}" />` : ''}
+    <div class="m-item-hero has-photo ${eq.photoUrl ? '' : 'no-photo'}">
+      ${eq.photoUrl
+        ? `<img src="${esc(eq.photoUrl)}" alt="${esc(eq.itemName)}" data-m-view-photo />`
+        : `<label class="m-hero-photo-empty" for="mItemPhotoInput">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <span>Belum ada foto alat<br><b>Ketuk untuk menambah foto</b></span>
+          </label>`}
       <div class="m-item-hero-text">
         <h2>${esc(eq.itemName)}</h2>
         <p>${esc(eq.brand || '-')} · <span class="mono">${esc(eq.internalNo || eq.id)}</span></p>
       </div>
+      <label class="m-photo-btn" for="mItemPhotoInput" aria-label="${eq.photoUrl ? 'Ganti foto' : 'Tambah foto'}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        ${eq.photoUrl ? 'Ganti foto' : 'Tambah foto'}
+      </label>
+      <input type="file" id="mItemPhotoInput" accept="image/*" hidden />
     </div>
 
     <div class="m-card m-status-card tone-${st.severity}">
@@ -241,6 +298,14 @@ function renderItemView(id) {
           </button>`).join('')}
       </div>
       ${CONDITION_OPTIONS.includes(cond) ? '' : `<p class="m-note">Status saat ini: <strong>${esc(cond)}</strong></p>`}
+      <form class="m-cond-note" id="mCondNote" hidden>
+        <div class="m-cond-note-head" id="mCondNoteHead"></div>
+        <textarea id="mCondNoteText" rows="3" placeholder="Catatan perubahan, mis. pompa bocor, menunggu sparepart"></textarea>
+        <div class="m-cond-note-actions">
+          <button type="button" class="m-btn m-btn-ghost" data-m-cond-cancel>Batal</button>
+          <button type="submit" class="m-btn m-btn-dark">Simpan status</button>
+        </div>
+      </form>
     </div>
 
     <div class="m-card">
@@ -270,7 +335,24 @@ function renderItemView(id) {
       ${eq.certificateFileUrl
         ? `<a class="m-doc" href="${esc(eq.certificateFileUrl)}" target="_blank" rel="noopener"><b>Sertifikat kalibrasi</b><span>${esc(eq.noCertificate || 'Buka file')}</span></a>`
         : '<p class="m-note">Belum ada file sertifikat.</p>'}
-      ${pm.map(p => `<a class="m-doc" href="${esc(p.url)}" target="_blank" rel="noopener"><b>PM · ${esc(p.title)}</b><span>${esc(p.date)} · ${esc(p.filename)}</span></a>`).join('')}
+      ${pm.map(p => p.url
+        ? `<a class="m-doc" href="${esc(p.url)}" target="_blank" rel="noopener"><b>PM · ${esc(p.title)}</b><span>${esc(p.date)} · ${esc(p.filename)}${p.notes ? ` · ${esc(p.notes)}` : ''}</span></a>`
+        : `<div class="m-doc m-doc-plain"><b>PM · ${esc(p.title)}</b><span>${esc(p.date)}${p.notes ? ` · ${esc(p.notes)}` : ''}</span></div>`).join('')}
+    </div>
+
+    <div class="m-card">
+      <div class="m-label">Riwayat status kondisi</div>
+      ${condLog.length === 0
+        ? '<p class="m-note">Belum ada perubahan status tercatat.</p>'
+        : condLog.slice(0, 10).map(l => `
+          <div class="m-hist">
+            <div class="m-cond-log-head">
+              ${l.from ? `<span class="cond-pill ${conditionClass(l.from)}"><span class="cond-dot"></span>${esc(l.from)}</span> →` : ''}
+              <span class="cond-pill ${conditionClass(l.to)}"><span class="cond-dot"></span>${esc(l.to)}</span>
+            </div>
+            <div class="m-cond-log-note">${l.note ? esc(l.note) : '<em>Tanpa catatan</em>'}</div>
+            <div class="m-row-sub">${esc(formatDateTime(l.at))}${l.user ? ` · ${esc(l.user)}` : ''}</div>
+          </div>`).join('')}
     </div>
 
     ${hist.length ? `
@@ -315,6 +397,68 @@ async function saveFields(id, patch) {
   return res.item;
 }
 
+/* ---------------- Tambah alat ---------------- */
+function fillDatalist(id, values) {
+  $(id).innerHTML = [...new Set(values.map(v => String(v || '').trim()).filter(Boolean))]
+    .sort().map(v => `<option value="${esc(v)}">`).join('');
+}
+
+function setAddPhoto(url) {
+  const form = $('mAddForm');
+  form.elements.photoUrl.value = url || '';
+  $('mAddPhotoPreview').hidden = !url;
+  $('mAddPhotoEmpty').hidden = Boolean(url);
+  if (url) $('mAddPhotoPreview').src = url;
+  else $('mAddPhotoPreview').removeAttribute('src');
+}
+
+function renderAddView() {
+  const form = $('mAddForm');
+  if (form.dataset.ready) return; // keep what was typed when coming back to the tab
+  form.reset();
+  $('mAddCondition').innerHTML = CONDITION_OPTIONS.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  $('mAddFreq').innerHTML = '<option value="">— Pilih masa berlaku —</option>' +
+    FREQUENCY_OPTIONS.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
+  fillDatalist('mPositionOptions', m.equipment.map(e => e.position));
+  fillDatalist('mCostcodeOptions', m.equipment.map(e => e.costcode));
+  fillDatalist('mVendorOptions', m.equipment.flatMap(e => [e.pilihanVendor, e.vendor]));
+  setAddPhoto('');
+  form.dataset.ready = '1';
+}
+
+function autoPlannedDate() {
+  const form = $('mAddForm');
+  const next = computeNextCalibrationDate(form.elements.lastCalibrationDate.value, form.elements.frekuensiKalibrasi.value);
+  if (next) form.elements.plannedCalibrationDate.value = next;
+}
+
+async function submitAddForm(e) {
+  e.preventDefault();
+  const form = $('mAddForm');
+  const data = Object.fromEntries(new FormData(form).entries());
+  if (!String(data.itemName || '').trim()) {
+    toast('Nama alat wajib diisi.', true);
+    form.elements.itemName.focus();
+    return;
+  }
+  data.vendor = data.pilihanVendor || '';
+  const btn = $('mAddSubmit');
+  btn.disabled = true;
+  btn.textContent = 'Menyimpan...';
+  try {
+    const res = await api('/api/equipment', { method: 'POST', body: JSON.stringify(data) });
+    m.equipment.unshift(res.item);
+    delete form.dataset.ready;
+    toast(`Alat ditambahkan: ${res.item.itemName}`);
+    go(`#/item/${encodeURIComponent(res.item.id)}`);
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Simpan Alat';
+  }
+}
+
 /* ---------------- Router ---------------- */
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, '');
@@ -325,7 +469,7 @@ function parseHash() {
 function route() {
   if (!m.loaded) return;
   const { view, arg } = parseHash();
-  const valid = ['scan', 'search', 'due', 'item'];
+  const valid = ['scan', 'search', 'due', 'item', 'add'];
   m.view = valid.includes(view) ? view : 'scan';
 
   for (const v of valid) $(`view-${v}`).hidden = v !== m.view;
@@ -333,13 +477,17 @@ function route() {
     const nav = t.dataset.nav;
     t.classList.toggle('is-active', nav === m.view || (m.view === 'item' && nav === 'scan'));
   });
-  $('mBack').hidden = m.view !== 'item';
+  $('mBack').hidden = m.view !== 'item' && m.view !== 'add';
   if (m.view !== 'item') {
     $('mTitle').textContent = 'Petro Equipment';
-    $('mSub').textContent = m.view === 'due' ? 'Alat yang perlu tindakan' : m.view === 'search' ? 'Cari alat & analisis' : 'Cek alat lab dari HP';
+    $('mSub').textContent = m.view === 'due' ? 'Alat yang perlu tindakan'
+      : m.view === 'search' ? 'Cari alat & analisis'
+      : m.view === 'add' ? 'Tambah alat baru'
+      : 'Cek alat lab dari HP';
   }
 
   if (m.view === 'scan') renderScanView();
+  else if (m.view === 'add') renderAddView();
   else if (m.view === 'search') renderSearchView();
   else if (m.view === 'due') {
     if (arg) m.dueTab = arg;
@@ -592,18 +740,88 @@ function bindEvents() {
       const { arg: id } = parseHash();
       const eq = findById(id);
       const cond = condBtn.dataset.mCond;
-      if (!eq || eq.condition === cond) return;
+      if (!eq) return;
+      const current = eq.condition || 'Baik';
+      const panel = $('mCondNote');
+      if (cond === current) {
+        // Tapping the current status again cancels a pending change.
+        m.pendingCondition = '';
+        panel.hidden = true;
+        document.querySelectorAll('[data-m-cond]').forEach(b => b.classList.toggle('is-active', b.dataset.mCond === current));
+        return;
+      }
+      m.pendingCondition = cond;
       document.querySelectorAll('[data-m-cond]').forEach(b => b.classList.toggle('is-active', b === condBtn));
+      $('mCondNoteHead').innerHTML = `
+        <span class="cond-pill ${conditionClass(current)}"><span class="cond-dot"></span>${esc(current)}</span> →
+        <span class="cond-pill ${conditionClass(cond)}"><span class="cond-dot"></span>${esc(cond)}</span>`;
+      panel.hidden = false;
+      $('mCondNoteText').focus();
+      return;
+    }
+    if (e.target.closest('[data-m-cond-cancel]')) {
+      const { arg: id } = parseHash();
+      renderItemView(id);
+      return;
+    }
+    const photo = e.target.closest('[data-m-view-photo]');
+    if (photo) {
+      $('mPhotoViewerImg').src = photo.getAttribute('src');
+      $('mPhotoViewer').hidden = false;
+    }
+  });
+
+  document.body.addEventListener('submit', async (e) => {
+    if (e.target.id !== 'mCondNote') return;
+    e.preventDefault();
+    const { arg: id } = parseHash();
+    const cond = m.pendingCondition;
+    if (!cond) return;
+    const btn = e.target.querySelector('[type="submit"]');
+    btn.disabled = true;
+    try {
+      await saveFields(id, { condition: cond, conditionNote: $('mCondNoteText').value });
+      if (navigator.vibrate) navigator.vibrate(30);
+      toast(`Kondisi diubah: ${cond}`);
+    } catch (err) {
+      toast(err.message, true);
+    }
+    renderItemView(id);
+  });
+
+  document.body.addEventListener('change', async (e) => {
+    if (e.target.id === 'mItemPhotoInput') {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const { arg: id } = parseHash();
+      toast('Mengunggah foto...');
       try {
-        await saveFields(id, { condition: cond });
-        if (navigator.vibrate) navigator.vibrate(30);
-        toast(`Kondisi diubah: ${cond}`);
-        renderItemView(id);
+        const up = await uploadPhoto(file);
+        await saveFields(id, { photoUrl: up.url });
+        toast('Foto alat tersimpan');
       } catch (err) {
         toast(err.message, true);
-        renderItemView(id);
+      }
+      renderItemView(id);
+    } else if (e.target.id === 'mAddPhotoInput') {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      toast('Mengunggah foto...');
+      try {
+        const up = await uploadPhoto(file);
+        setAddPhoto(up.url);
+      } catch (err) {
+        toast(err.message, true);
       }
     }
+  });
+
+  $('mAddForm').addEventListener('submit', submitAddForm);
+  $('mAddForm').elements.lastCalibrationDate.addEventListener('change', autoPlannedDate);
+  $('mAddForm').elements.frekuensiKalibrasi.addEventListener('change', autoPlannedDate);
+  $('mPhotoViewerClose').addEventListener('click', () => { $('mPhotoViewer').hidden = true; });
+  $('mPhotoViewer').addEventListener('click', (e) => {
+    if (e.target.id === 'mPhotoViewer') $('mPhotoViewer').hidden = true;
   });
 
   document.addEventListener('visibilitychange', () => {

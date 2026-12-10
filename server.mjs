@@ -253,6 +253,20 @@ function sanitizeEquipmentInput(body, existing = {}) {
   return out;
 }
 
+/** Appends a record of a condition change (Baik / Rusak / Progress Perbaikan) to the instrument. */
+function logConditionChange(eq, from, note, user) {
+  if (!Array.isArray(eq.conditionLog)) eq.conditionLog = [];
+  eq.conditionLog.unshift({
+    id: `CL-${Date.now()}`,
+    at: new Date().toISOString(),
+    from: from || '',
+    to: eq.condition,
+    note: String(note || '').trim().slice(0, 1000),
+    user: user || ''
+  });
+  eq.conditionLog = eq.conditionLog.slice(0, 200);
+}
+
 function getLanAddresses() {
   const nets = os.networkInterfaces();
   const addrs = [];
@@ -465,6 +479,7 @@ const server = http.createServer(async (req, res) => {
       }
       const db = ensureDb();
       const newEq = sanitizeEquipmentInput(body);
+      newEq.conditionLog = [];
       newEq.id = nextEquipmentId(db.equipment);
       if (!newEq.scanCode) newEq.scanCode = newEq.internalNo || newEq.id;
       db.equipment.unshift(newEq);
@@ -482,8 +497,12 @@ const server = http.createServer(async (req, res) => {
       if (body.itemName !== undefined && !String(body.itemName).trim()) {
         return sendJson(res, 400, { error: 'Nama item (Item Name) wajib diisi.' });
       }
+      const prevCondition = db.equipment[idx].condition || 'Baik';
       const updated = sanitizeEquipmentInput(body, db.equipment[idx]);
       if (!updated.scanCode) updated.scanCode = updated.internalNo || updated.id;
+      if (updated.condition !== prevCondition) {
+        logConditionChange(updated, prevCondition, body.conditionNote, currentUser?.username);
+      }
       db.equipment[idx] = updated;
       saveDb(db);
       return sendJson(res, 200, { item: db.equipment[idx] });
@@ -573,15 +592,21 @@ const server = http.createServer(async (req, res) => {
       const db = ensureDb();
       const idx = db.equipment.findIndex(e => e.id === id);
       if (idx === -1) return sendJson(res, 404, { error: 'Instrumen tidak ditemukan.' });
-      if (!body.url || !body.filename) {
-        return sendJson(res, 400, { error: 'File PM wajib diunggah.' });
+      const pmUrl = String(body.url || '').trim();
+      if (pmUrl && !/^\/uploads\/pm\/[^/]+$/.test(pmUrl)) {
+        return sendJson(res, 400, { error: 'File PM tidak valid.' });
+      }
+      const pmTitle = String(body.title || body.filename || '').trim();
+      if (!pmTitle && !pmUrl) {
+        return sendJson(res, 400, { error: 'Isi kegiatan PM atau unggah file PM.' });
       }
       const pmEntry = {
         id: `PM-${Date.now()}`,
-        title: String(body.title || body.filename).trim(),
+        title: pmTitle || 'Preventive Maintenance',
         date: String(body.date || new Date().toISOString().slice(0, 10)).trim(),
-        filename: String(body.filename).trim(),
-        url: String(body.url).trim(),
+        filename: pmUrl ? String(body.filename || '').trim() : '',
+        url: pmUrl,
+        user: currentUser?.username || '',
         size: Number(body.size || 0),
         notes: String(body.notes || '').trim()
       };

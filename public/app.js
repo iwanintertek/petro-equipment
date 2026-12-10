@@ -162,7 +162,9 @@ const ICONS = {
   edit: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
   trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>',
   tag: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
-  excel: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>'
+  excel: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
+  cert: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9.5 14.5 2.5 2.5 2.5-2.5"/></svg>',
+  pm: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>'
 };
 
 const UNASSIGNED_VENDOR = 'Vendor Belum Ditentukan';
@@ -249,13 +251,6 @@ function populateFilterOptions() {
   fillSelect('filterFreq', 'Semua Masa Berlaku', freqs, null, true);
   fillSelect('reportFilterCostcode', 'Semua Costcode', costcodes, (v) => COSTCODE_LABELS[v] || v);
   fillSelect('labelBatchCostcode', 'Pilih Batch (20 alat teratas)', costcodes, (v) => `Stiker Costcode ${COSTCODE_LABELS[v] || v}`);
-
-  // Tag cloud quick chips (top 14 tags)
-  const topTags = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 14);
-  document.getElementById('tagCloudBar').innerHTML = topTags.length === 0
-    ? ''
-    : `<span class="tag-cloud-label">Cari alat per analisis:</span>` +
-      topTags.map(([t, cnt]) => `<button type="button" class="tag-chip ${state.filters.tag === t ? 'active' : ''}" data-tag-click="${esc(t)}">#${esc(t)} (${cnt})</button>`).join('');
 
   document.getElementById('positionOptions').innerHTML = Array.from(positions).sort().map(v => `<option value="${esc(v)}">`).join('');
   document.getElementById('costcodeOptions').innerHTML = Array.from(costcodes).sort().map(v => `<option value="${esc(v)}">`).join('');
@@ -628,12 +623,18 @@ function renderEquipmentTable(enriched) {
           ${statusPillHtml(eq.statusObj)}
         </td>
         <td class="col-actions">
-          <div class="row-actions">
+          <div class="row-actions-stack">
             <button class="btn btn-secondary btn-xs" data-action="detail" data-id="${esc(eq.id)}">Detail</button>
             <button class="btn btn-primary btn-xs" data-action="calibrate" data-id="${esc(eq.id)}">Kalibrasi</button>
-            <button class="btn-icon-sm" data-action="qr" data-id="${esc(eq.id)}" title="Lihat QR / Barcode" aria-label="QR">${ICONS.qr}</button>
-            <button class="btn-icon-sm" data-action="edit" data-id="${esc(eq.id)}" title="Edit data alat" aria-label="Edit">${ICONS.edit}</button>
-            <button class="btn-icon-sm danger" data-action="delete" data-id="${esc(eq.id)}" title="Hapus alat" aria-label="Hapus">${ICONS.trash}</button>
+            ${eq.certificateFileUrl
+              ? `<a class="btn btn-secondary btn-xs" href="${esc(eq.certificateFileUrl)}" target="_blank" rel="noopener" title="Buka / download sertifikat${eq.noCertificate ? `: ${esc(eq.noCertificate)}` : ''}">${ICONS.cert}Sertifikat</a>`
+              : `<button type="button" class="btn btn-secondary btn-xs" disabled title="Belum ada file sertifikat — upload lewat Kalibrasi atau Edit">${ICONS.cert}Sertifikat</button>`}
+            <button class="btn btn-secondary btn-xs" data-action="pm" data-id="${esc(eq.id)}" title="Catat Preventive Maintenance baru">${ICONS.pm}+ PM</button>
+            <div class="row-actions-icons">
+              <button class="btn-icon-sm" data-action="qr" data-id="${esc(eq.id)}" title="Lihat QR / Barcode" aria-label="QR">${ICONS.qr}</button>
+              <button class="btn-icon-sm" data-action="edit" data-id="${esc(eq.id)}" title="Edit data alat" aria-label="Edit">${ICONS.edit}</button>
+              <button class="btn-icon-sm danger" data-action="delete" data-id="${esc(eq.id)}" title="Hapus alat" aria-label="Hapus">${ICONS.trash}</button>
+            </div>
           </div>
         </td>
       </tr>
@@ -1295,6 +1296,7 @@ function openDetailModal(id) {
   const progressObj = computeCalibrationProgress(eq, state.todayDate);
   const itemHistory = state.history.filter(h => h.equipmentId === id);
   const pmFiles = eq.pmFiles || [];
+  const conditionLog = eq.conditionLog || [];
   const scanUrl = getScanUrlForEquipment(eq);
 
   document.getElementById('detailModalTitle').textContent = `${eq.itemName}${eq.brand ? ` — ${eq.brand}` : ''}`;
@@ -1343,40 +1345,33 @@ function openDetailModal(id) {
 
     <!-- PM Files Section -->
     <div class="pm-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:0.9rem;">File Preventive Maintenance (PM) (${pmFiles.length})</strong>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <strong style="font-size:0.9rem;">Preventive Maintenance (PM) (${pmFiles.length})</strong>
+        <button type="button" class="btn btn-primary btn-xs" data-action="pm" data-id="${esc(eq.id)}">+ Catat PM Baru</button>
       </div>
-      <form id="pmUploadForm" class="pm-upload-form">
-        <label style="font-size:0.76rem;font-weight:600">
-          <span>Judul / Keterangan PM</span>
-          <input type="text" id="pmTitleInput" placeholder="Contoh: PM Q4 2026 - Pembersihan Lensa" required style="width:100%;padding:6px 8px;border:1px solid var(--border-strong);border-radius:6px;margin-top:3px;" />
-        </label>
-        <label style="font-size:0.76rem;font-weight:600">
-          <span>Tanggal PM</span>
-          <input type="date" id="pmDateInput" value="${esc(state.todayDate)}" required style="width:100%;padding:6px 8px;border:1px solid var(--border-strong);border-radius:6px;margin-top:3px;" />
-        </label>
-        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-          <input type="file" id="pmFileInput" accept=".pdf,image/*,.doc,.docx,.xls,.xlsx" required style="max-width:210px;font-size:0.76rem;" />
-          <button type="submit" class="btn btn-primary btn-xs">Upload PM</button>
-        </div>
-      </form>
       <div class="pm-list">
         ${pmFiles.length === 0
-          ? '<p class="card-sub">Belum ada dokumen PM terunggah untuk alat ini.</p>'
+          ? '<p class="card-sub">Belum ada catatan PM untuk alat ini.</p>'
           : pmFiles.map(pm => `
             <div class="pm-item">
               <div>
                 <strong>${esc(pm.title)}</strong>
-                <div class="cell-sub">${esc(pm.date)} · ${esc(pm.filename)}</div>
+                <div class="cell-sub">${esc(pm.date)}${pm.filename ? ` · ${esc(pm.filename)}` : ' · tanpa file'}${pm.user ? ` · oleh ${esc(pm.user)}` : ''}</div>
+                ${pm.notes ? `<div class="cell-sub" style="white-space:pre-line">${esc(pm.notes)}</div>` : ''}
               </div>
               <div class="row-actions">
-                <a class="btn btn-secondary btn-xs" href="${esc(pm.url)}" target="_blank" rel="noopener">Buka File</a>
+                ${pm.url ? `<a class="btn btn-secondary btn-xs" href="${esc(pm.url)}" target="_blank" rel="noopener">Buka File</a>` : ''}
                 <button type="button" class="btn btn-danger-ghost btn-xs" data-del-pm="${esc(pm.id)}" data-eq="${esc(eq.id)}">Hapus</button>
               </div>
             </div>
           `).join('')}
       </div>
     </div>
+
+    <h4 style="margin:18px 0 8px;font-size:0.9rem;">Riwayat Status Kondisi (${conditionLog.length})</h4>
+    ${conditionLog.length === 0
+      ? '<p class="card-sub">Belum ada perubahan status kondisi tercatat.</p>'
+      : conditionLog.map(conditionLogItemHtml).join('')}
 
     <h4 style="margin:18px 0 8px;font-size:0.9rem;">Riwayat Kalibrasi (${itemHistory.length})</h4>
     ${itemHistory.length === 0
@@ -1390,35 +1385,9 @@ function openDetailModal(id) {
       `).join('')}
   `;
 
-  // Bind PM upload inside detail modal
-  document.getElementById('pmUploadForm').addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const file = document.getElementById('pmFileInput').files?.[0];
-    const title = document.getElementById('pmTitleInput').value.trim();
-    const date = document.getElementById('pmDateInput').value;
-    if (!file) return;
-    try {
-      const uploaded = await uploadFile('pm', file);
-      await api(`/api/equipment/${encodeURIComponent(eq.id)}/pm`, {
-        method: 'POST',
-        body: JSON.stringify({
-          title: title || uploaded.filename,
-          date,
-          filename: uploaded.filename,
-          url: uploaded.url,
-          size: uploaded.size
-        })
-      });
-      toast('File PM berhasil diunggah!');
-      await loadAndRender();
-      openDetailModal(eq.id);
-    } catch (err) {
-      toast(err.message, true);
-    }
-  });
-
   document.getElementById('detailModalBody').querySelectorAll('[data-del-pm]').forEach(btn => {
     btn.addEventListener('click', async () => {
+      if (!confirm('Hapus catatan PM ini?')) return;
       try {
         await api(`/api/equipment/${encodeURIComponent(btn.dataset.eq)}/pm/${encodeURIComponent(btn.dataset.delPm)}`, { method: 'DELETE' });
         toast('File PM dihapus.');
@@ -1433,10 +1402,109 @@ function openDetailModal(id) {
   document.getElementById('detailModalFooter').innerHTML = `
     <button class="btn btn-secondary" data-action="qr" data-id="${esc(eq.id)}">Cetak Label QR</button>
     <button class="btn btn-secondary" data-action="edit" data-id="${esc(eq.id)}">Edit Data</button>
+    <button class="btn btn-secondary" data-action="pm" data-id="${esc(eq.id)}">Catat PM Baru</button>
     <button class="btn btn-primary" data-action="calibrate" data-id="${esc(eq.id)}">Catat Kalibrasi Baru</button>
   `;
 
   openModal('detailModal');
+}
+
+function formatDateTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso || '-';
+  return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function conditionLogItemHtml(log) {
+  return `
+    <div class="history-item cond-log-item">
+      <div class="cond-log-head">
+        ${log.from ? `<span class="cond-pill ${conditionClass(log.from)}"><span class="cond-dot"></span>${esc(log.from)}</span> &rarr;` : ''}
+        <span class="cond-pill ${conditionClass(log.to)}"><span class="cond-dot"></span>${esc(log.to)}</span>
+        <span class="cell-sub">${esc(formatDateTime(log.at))}${log.user ? ` · oleh ${esc(log.user)}` : ''}</span>
+      </div>
+      <div class="cond-log-note">${log.note ? esc(log.note) : '<em class="cell-sub">Tanpa catatan</em>'}</div>
+    </div>`;
+}
+
+/* ---------- Catat Preventive Maintenance ---------- */
+function openPmModal(id) {
+  const eq = state.equipment.find(x => x.id === id);
+  if (!eq) return;
+  const form = document.getElementById('pmForm');
+  form.reset();
+  form.elements.equipmentId.value = eq.id;
+  form.elements.date.value = state.todayDate;
+  document.getElementById('pmModalSub').textContent = `${eq.itemName} (${eq.internalNo || eq.serialNo || eq.id})`;
+  openModal('pmModal');
+  setTimeout(() => form.elements.title.focus(), 50);
+}
+
+async function submitPmForm(e) {
+  e.preventDefault();
+  const form = e.target;
+  const id = form.elements.equipmentId.value;
+  const file = form.elements.file.files?.[0];
+  const title = form.elements.title.value.trim();
+  if (!title && !file) {
+    toast('Isi kegiatan PM atau pilih file PM.', true);
+    return;
+  }
+  const btn = form.querySelector('[type="submit"]');
+  btn.disabled = true;
+  try {
+    const uploaded = file ? await uploadFile('pm', file) : null;
+    await api(`/api/equipment/${encodeURIComponent(id)}/pm`, {
+      method: 'POST',
+      body: JSON.stringify({
+        title: title || uploaded?.filename || '',
+        date: form.elements.date.value,
+        notes: form.elements.notes.value,
+        filename: uploaded?.filename || '',
+        url: uploaded?.url || '',
+        size: uploaded?.size || 0
+      })
+    });
+    closeModal('pmModal');
+    toast('Preventive Maintenance tercatat.');
+    const detailOpen = !document.getElementById('detailModal').hidden;
+    await loadAndRender();
+    if (detailOpen) openDetailModal(id);
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ---------- Ubah kondisi + catatan ---------- */
+function openConditionNoteModal(id, cond) {
+  const eq = state.equipment.find(x => x.id === id);
+  if (!eq) return;
+  const form = document.getElementById('conditionNoteForm');
+  form.reset();
+  form.elements.equipmentId.value = id;
+  form.elements.condition.value = cond;
+  document.getElementById('conditionNoteSub').textContent = `${eq.itemName} (${eq.internalNo || eq.id})`;
+  document.getElementById('conditionNoteChange').innerHTML = `
+    <span class="cond-pill ${conditionClass(eq.condition || 'Baik')}"><span class="cond-dot"></span>${esc(eq.condition || 'Baik')}</span>
+    &rarr;
+    <span class="cond-pill ${conditionClass(cond)}"><span class="cond-dot"></span>${esc(cond)}</span>`;
+  openModal('conditionNoteModal');
+  setTimeout(() => form.elements.note.focus(), 50);
+}
+
+async function submitConditionNote(e) {
+  e.preventDefault();
+  const form = e.target;
+  const id = form.elements.equipmentId.value;
+  const cond = form.elements.condition.value;
+  const eq = state.equipment.find(x => x.id === id);
+  const btn = form.querySelector('[type="submit"]');
+  btn.disabled = true;
+  const item = await updateEquipmentFields(id, { condition: cond, conditionNote: form.elements.note.value }, `Status "${eq?.itemName || id}" → ${cond}`);
+  btn.disabled = false;
+  if (item) closeModal('conditionNoteModal');
 }
 
 function updatePhotoPreview(url) {
@@ -2421,8 +2489,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       const cond = setCond.dataset.setCondition;
       closeConditionPopover();
       const eq = state.equipment.find(x => x.id === id);
-      if (eq && eq.condition !== cond) {
-        updateEquipmentFields(id, { condition: cond }, `Status "${eq.itemName}" → ${cond}`);
+      if (eq && (eq.condition || 'Baik') !== cond) {
+        openConditionNoteModal(id, cond);
       }
       return;
     }
@@ -2462,6 +2530,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       openTagModal(id);
       return;
     }
+    if (action === 'pm') {
+      openPmModal(id);
+      return;
+    }
     if (action === 'detail') openDetailModal(id);
     else if (action === 'edit') {
       closeModal('detailModal');
@@ -2489,6 +2561,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (e.target === backdrop) closeModal(backdrop.id);
     });
   });
+
+  document.getElementById('pmForm').addEventListener('submit', submitPmForm);
+  document.getElementById('conditionNoteForm').addEventListener('submit', submitConditionNote);
 
   // Upload handlers inside Form Modal
   document.getElementById('photoFileInput').addEventListener('change', async (e) => {

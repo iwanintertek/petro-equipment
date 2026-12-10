@@ -251,7 +251,6 @@
               <button class="btn btn-ghost btn-sm" id="btnClearFilters">Reset Filter</button>
             </div>
 
-            <div class="tag-cloud-bar" id="tagCloudBar"></div>
           </div>
 
           <div class="table-meta-bar">
@@ -849,6 +848,72 @@
   </div>
 
   <!-- Popover menu (status kondisi) -->
+  <!-- MODAL: CATAT PREVENTIVE MAINTENANCE -->
+  <div class="modal-backdrop" id="pmModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pmModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="pmModalTitle">Catat Preventive Maintenance</h2>
+          <p id="pmModalSub" class="modal-sub"></p>
+        </div>
+        <button class="btn-icon" data-close="pmModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="pmForm" class="modal-form">
+        <div class="modal-body form-grid">
+          <input type="hidden" name="equipmentId" />
+          <label class="span-2">
+            <span>Kegiatan PM *</span>
+            <input type="text" name="title" placeholder="Contoh: PM Q4 2026 - Pembersihan lensa &amp; cek kebocoran" />
+          </label>
+          <label>
+            <span>Tanggal PM *</span>
+            <input type="date" name="date" required />
+          </label>
+          <label>
+            <span>File PM (opsional)</span>
+            <input type="file" name="file" accept=".pdf,image/*,.doc,.docx,.xls,.xlsx" />
+          </label>
+          <label class="span-2">
+            <span>Catatan / Temuan</span>
+            <textarea name="notes" rows="3" placeholder="Pekerjaan yang dilakukan, part yang diganti, temuan, dll."></textarea>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="pmModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan PM</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: UBAH KONDISI + CATATAN -->
+  <div class="modal-backdrop" id="conditionNoteModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="conditionNoteTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="conditionNoteTitle">Ubah Status Kondisi</h2>
+          <p id="conditionNoteSub" class="modal-sub"></p>
+        </div>
+        <button class="btn-icon" data-close="conditionNoteModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="conditionNoteForm" class="modal-form">
+        <div class="modal-body">
+          <input type="hidden" name="equipmentId" />
+          <input type="hidden" name="condition" />
+          <div class="cond-change-row" id="conditionNoteChange"></div>
+          <label class="cond-note-label">
+            <span>Catatan perubahan (untuk record)</span>
+            <textarea name="note" rows="3" placeholder="Contoh: Pompa vakum bocor, menunggu sparepart dari vendor"></textarea>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="conditionNoteModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Status</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="popover" id="conditionPopover" role="menu" hidden></div>
 
   <div class="toast-container" id="toastContainer"></div>

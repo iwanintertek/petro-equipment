@@ -90,6 +90,58 @@
 
     <!-- ITEM DETAIL -->
     <section class="m-view" id="view-item" hidden></section>
+
+    <!-- TAMBAH ALAT -->
+    <section class="m-view" id="view-add" hidden>
+      <form id="mAddForm" class="m-form" novalidate>
+        <div class="m-card">
+          <div class="m-label">Foto alat</div>
+          <label class="m-photo-pick" id="mAddPhotoPick">
+            <input type="file" id="mAddPhotoInput" accept="image/*" hidden />
+            <span class="m-photo-pick-empty" id="mAddPhotoEmpty">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              Ketuk untuk ambil / pilih foto
+            </span>
+            <img id="mAddPhotoPreview" alt="" hidden />
+          </label>
+          <input type="hidden" name="photoUrl" />
+        </div>
+
+        <div class="m-card">
+          <div class="m-label">Identitas alat</div>
+          <label class="m-field"><span>Nama alat *</span><input name="itemName" required autocomplete="off" placeholder="Contoh: Viscometer Bath" /></label>
+          <label class="m-field"><span>Brand</span><input name="brand" autocomplete="off" /></label>
+          <label class="m-field"><span>Type / Serial No</span><input name="serialNo" autocomplete="off" /></label>
+          <div class="m-field-row">
+            <label class="m-field"><span>Internal No.</span><input name="internalNo" autocomplete="off" /></label>
+            <label class="m-field"><span>No. Stiker QR</span><input name="stickerNo" inputmode="numeric" autocomplete="off" /></label>
+          </div>
+          <label class="m-field"><span>Analisis</span><input name="analisis" autocomplete="off" placeholder="Contoh: Viscosity ASTM D445" /></label>
+          <label class="m-field"><span>Range</span><input name="range" autocomplete="off" /></label>
+          <div class="m-field-row">
+            <label class="m-field"><span>Posisi / Lab</span><input name="position" list="mPositionOptions" autocomplete="off" /></label>
+            <label class="m-field"><span>Costcode</span><input name="costcode" list="mCostcodeOptions" inputmode="numeric" autocomplete="off" /></label>
+          </div>
+          <label class="m-field"><span>Kondisi</span><select name="condition" id="mAddCondition"></select></label>
+        </div>
+
+        <div class="m-card">
+          <div class="m-label">Kalibrasi</div>
+          <label class="m-field"><span>Masa berlaku</span><select name="frekuensiKalibrasi" id="mAddFreq"></select></label>
+          <div class="m-field-row">
+            <label class="m-field"><span>Kalibrasi terakhir</span><input type="date" name="lastCalibrationDate" /></label>
+            <label class="m-field"><span>Rencana berikutnya</span><input name="plannedCalibrationDate" placeholder="YYYY-MM-DD" /></label>
+          </div>
+          <label class="m-field"><span>Vendor</span><input name="pilihanVendor" list="mVendorOptions" autocomplete="off" /></label>
+          <label class="m-field"><span>Catatan</span><textarea name="notes" rows="2"></textarea></label>
+        </div>
+
+        <button type="submit" class="m-btn m-btn-primary m-btn-block m-btn-lg" id="mAddSubmit">Simpan Alat</button>
+      </form>
+      <datalist id="mPositionOptions"></datalist>
+      <datalist id="mCostcodeOptions"></datalist>
+      <datalist id="mVendorOptions"></datalist>
+    </section>
   </main>
 
   <nav class="m-tabbar" aria-label="Navigasi">
@@ -100,6 +152,10 @@
     <a href="#/search" class="m-tab" data-nav="search">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
       <span>Cari</span>
+    </a>
+    <a href="#/add" class="m-tab" data-nav="add">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <span>Tambah</span>
     </a>
     <a href="#/due" class="m-tab" data-nav="due">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
@@ -131,6 +187,14 @@
       </button>
     </div>
     <div class="m-scanner-hint" id="mScanHint">Arahkan ke QR Code / barcode alat</div>
+  </div>
+
+  <!-- Fullscreen photo viewer -->
+  <div class="m-photo-viewer" id="mPhotoViewer" hidden>
+    <img id="mPhotoViewerImg" alt="" />
+    <button type="button" class="m-round-btn" id="mPhotoViewerClose" aria-label="Tutup foto">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
   </div>
 
   <div class="toast-container m-toasts" id="toastContainer"></div>

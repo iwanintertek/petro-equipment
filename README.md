@@ -9,11 +9,12 @@ Aplikasi Manajemen Kalibrasi, Preventive Maintenance (PM), Kondisi Alat, & Pelac
 - Upload file Sertifikat Kalibrasi & file Preventive Maintenance (PM)
 - Generator stiker QR Code & Barcode Code 39 serta pemindaian via HP (`/?code=...`)
 - Import/Export CSV dan Laporan Resmi QAQC siap cetak
-- Ubah status kondisi alat langsung dari daftar (Baik / Rusak / Progress Perbaikan)
+- Ubah status kondisi alat langsung dari daftar (Baik / Rusak / Progress Perbaikan) dengan catatan perubahan; riwayat status (dari → ke, catatan, waktu, user) tampil di detail alat (web & HP)
+- Tombol **Sertifikat** (buka/download) dan **+ PM** (catat Preventive Maintenance; file opsional) langsung di tabel utama
 - Tag analisis per alat untuk mencari alat berdasarkan jenis pengujian lab
 - Pilihan masa berlaku: 6 Bulan, 1–5 Tahun, Lifetime, Belum Bisa Dikalibrasi (tanggal rencana dihitung otomatis)
 - Kalender jadwal kalibrasi & download Excel (.xlsx) rencana kalibrasi per vendor
-- **Mode HP** (`/m`): scan QR via kamera HP, ubah kondisi, kelola tag, daftar alat yang perlu aksi. Kamera membutuhkan HTTPS.
+- **Mode HP** (`/m`): scan QR via kamera HP, ubah kondisi (dengan catatan), kelola tag, foto alat (ambil/ganti dari kamera, otomatis dikecilkan), tambah alat baru (tab *Tambah*), daftar alat yang perlu aksi. Kamera membutuhkan HTTPS.
 - **Import / Update dari Excel** (.xlsx/.csv): mode *Update data* mencocokkan baris dengan alat yang ada (ID Sistem → Internal No. → Serial No.), menampilkan pratinjau perubahan, lalu hanya mengubah kolom yang berbeda. Sel kosong tidak menghapus data; foto, sertifikat, PM & riwayat tetap. Judul kolom dikenali otomatis. Export Excel di menu Data adalah template terbaik.
 - Backup otomatis database ke `DATA_DIR/backups/` (20 terakhir) sebelum setiap import dan reset.
 - **Login**: semua halaman & API butuh login (cookie sesi 30 hari). Akun pertama dibuat di halaman `/login` saat belum ada akun, atau lewat env `APP_USERNAME`/`APP_PASSWORD`. Kelola password & pengguna lewat ikon roda gigi di sidebar. Akun disimpan di `DATA_DIR/auth.json` (hash scrypt).
