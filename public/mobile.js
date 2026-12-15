@@ -253,6 +253,9 @@ function renderItemView(id) {
   const condLog = eq.conditionLog || [];
   const cond = eq.condition || 'Baik';
   m.pendingCondition = '';
+  // Saving a photo or condition re-renders this view; keep a PM form that is still being filled in.
+  const openPm = $('mPmForm');
+  const pmDraft = openPm && !openPm.hidden && openPm.dataset.eq === id ? openPm : null;
 
   $('mTitle').textContent = eq.itemName;
   $('mSub').textContent = eq.internalNo || eq.id;
@@ -304,6 +307,21 @@ function renderItemView(id) {
         <div class="m-cond-note-actions">
           <button type="button" class="m-btn m-btn-ghost" data-m-cond-cancel>Batal</button>
           <button type="submit" class="m-btn m-btn-dark">Simpan status</button>
+        </div>
+      </form>
+      <button type="button" class="m-btn m-btn-primary m-btn-block m-pm-open" id="mPmOpen" data-m-pm-open>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.8-.7-.7-2.8z"/></svg>
+        Catat Preventive Maintenance
+      </button>
+      <form class="m-cond-note" id="mPmForm" data-eq="${esc(eq.id)}" hidden>
+        <div class="m-label">Catat Preventive Maintenance</div>
+        <label class="m-field"><span>Kegiatan PM *</span><input name="title" autocomplete="off" placeholder="mis. Pembersihan lensa &amp; cek kebocoran" /></label>
+        <label class="m-field"><span>Tanggal PM *</span><input type="date" name="date" value="${esc(m.todayDate)}" required /></label>
+        <label class="m-field"><span>Foto / file PM (opsional)</span><input type="file" name="file" accept=".pdf,image/*,.doc,.docx,.xls,.xlsx" /></label>
+        <label class="m-field"><span>Catatan / temuan</span><textarea name="notes" rows="3" placeholder="Pekerjaan yang dilakukan, part yang diganti, temuan, dll."></textarea></label>
+        <div class="m-cond-note-actions">
+          <button type="button" class="m-btn m-btn-ghost" data-m-pm-cancel>Batal</button>
+          <button type="submit" class="m-btn m-btn-dark">Simpan PM</button>
         </div>
       </form>
     </div>
@@ -367,6 +385,10 @@ function renderItemView(id) {
 
     <a class="m-btn m-btn-ghost m-btn-block" href="/?code=${encodeURIComponent(eq.scanCode || eq.internalNo || eq.id)}">Buka di tampilan desktop</a>
   `;
+  if (pmDraft) {
+    $('mPmForm').replaceWith(pmDraft);
+    $('mPmOpen').hidden = true;
+  }
 
   let saveTimer = null;
   m.tagEditor = createTagEditor($('mTagEditor'), {
@@ -395,6 +417,59 @@ async function saveFields(id, patch) {
   const idx = m.equipment.findIndex(e => e.id === id);
   if (idx !== -1) m.equipment[idx] = res.item;
   return res.item;
+}
+
+/* ---------------- Preventive Maintenance ---------------- */
+function togglePmForm(open) {
+  const form = $('mPmForm');
+  if (!open) form.reset();
+  form.hidden = !open;
+  $('mPmOpen').hidden = open;
+  if (open) form.elements.title.focus();
+}
+
+async function submitPmForm(form) {
+  const id = form.dataset.eq;
+  const file = form.elements.file.files?.[0];
+  const title = form.elements.title.value.trim();
+  if (!title && !file) {
+    toast('Isi kegiatan PM atau pilih file PM.', true);
+    form.elements.title.focus();
+    return;
+  }
+  const btn = form.querySelector('[type="submit"]');
+  btn.disabled = true;
+  btn.textContent = 'Menyimpan...';
+  try {
+    let up = null;
+    if (file) {
+      const small = await shrinkImage(file);
+      const name = small === file ? file.name : `${file.name.replace(/\.[^.]+$/, '') || 'foto'}.jpg`;
+      up = await uploadFile('pm', small, name);
+    }
+    const res = await api(`/api/equipment/${encodeURIComponent(id)}/pm`, {
+      method: 'POST',
+      body: JSON.stringify({
+        title: title || up?.filename || '',
+        date: form.elements.date.value,
+        notes: form.elements.notes.value,
+        filename: up?.filename || '',
+        url: up?.url || '',
+        size: up?.size || 0
+      })
+    });
+    const idx = m.equipment.findIndex(e => e.id === id);
+    if (idx !== -1) m.equipment[idx] = res.item;
+    form.hidden = true;
+    toast('Preventive Maintenance tercatat.');
+    const { view, arg } = parseHash();
+    if (view === 'item' && arg === id) renderItemView(id);
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Simpan PM';
+  }
 }
 
 /* ---------------- Tambah alat ---------------- */
@@ -764,6 +839,14 @@ function bindEvents() {
       renderItemView(id);
       return;
     }
+    if (e.target.closest('[data-m-pm-open]')) {
+      togglePmForm(true);
+      return;
+    }
+    if (e.target.closest('[data-m-pm-cancel]')) {
+      togglePmForm(false);
+      return;
+    }
     const photo = e.target.closest('[data-m-view-photo]');
     if (photo) {
       $('mPhotoViewerImg').src = photo.getAttribute('src');
@@ -772,6 +855,11 @@ function bindEvents() {
   });
 
   document.body.addEventListener('submit', async (e) => {
+    if (e.target.id === 'mPmForm') {
+      e.preventDefault();
+      submitPmForm(e.target);
+      return;
+    }
     if (e.target.id !== 'mCondNote') return;
     e.preventDefault();
     const { arg: id } = parseHash();

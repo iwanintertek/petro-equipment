@@ -1025,6 +1025,18 @@
   margin-top: 10px;
 }
 
+.m-pm-open {
+  margin-top: 12px;
+}
+
+.m-pm-open[hidden] {
+  display: none;
+}
+
+.m-cond-note .m-field textarea {
+  margin-top: 0;
+}
+
 .m-cond-log-note {
   margin: 6px 0 2px;
   white-space: pre-line;
