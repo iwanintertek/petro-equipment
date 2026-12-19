@@ -22,6 +22,7 @@ import {
   summarizePlan
 } from './lib/importer.mjs';
 import { planCertificateBatch, applyCalibration } from './lib/certificateBulk.mjs';
+import { legacyRedirectTarget } from './lib/domainRedirect.mjs';
 import {
   createAuthStore,
   parseCookies,
@@ -324,6 +325,12 @@ function lookupEquipmentByCode(equipment, rawCode) {
 }
 
 const server = http.createServer(async (req, res) => {
+  const redirectTo = legacyRedirectTarget(req.headers.host, req.url);
+  if (redirectTo) {
+    res.writeHead(301, { Location: redirectTo, 'Cache-Control': 'public, max-age=86400' });
+    res.end();
+    return;
+  }
   const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const versioned = /^\/v\/[\w-]+(?=\/)/.test(urlObj.pathname);
   const pathname = versioned ? urlObj.pathname.replace(/^\/v\/[\w-]+/, '') : urlObj.pathname;

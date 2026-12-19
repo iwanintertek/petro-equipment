@@ -30,7 +30,7 @@ npm test   # unit checks
 - Health check: `GET /health`.
 - Pasang volume persisten Dokploy ke `/app/data` agar database kalibrasi dan upload foto/sertifikat/PM bertahan saat redeploy.
 - Domain produksi: `petro-equipment.vectorsync.web.id` (target port `3000`, HTTPS Let's Encrypt).
-- Domain lama `equipment.vector-intertek.web.id` tetap terpasang di service dan diarahkan permanen (301) ke domain baru lewat Redirect Dokploy; path dan query ikut (`^https?://equipment\.vector-intertek\.web\.id/(.*)` → `https://petro-equipment.vectorsync.web.id/${1}`). Jangan hapus domain lama selama stiker/bookmark lama masih dipakai.
+- Domain lama `equipment.vector-intertek.web.id` tetap terpasang di service Dokploy (supaya HTTPS & routing-nya jalan), dan aplikasi menjawab request ke domain itu dengan redirect permanen **301** ke domain baru, path dan query ikut (lihat `lib/domainRedirect.mjs`). Jangan hapus domain lama dari Dokploy selama stiker QR/bookmark lama masih dipakai. Fitur Redirect Dokploy sengaja tidak dipakai karena Traefik menjawab 308, bukan 301.
 
 ## Variabel Environment
 - `PORT` (default `3456`, di Docker `3000`)

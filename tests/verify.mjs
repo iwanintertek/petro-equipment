@@ -20,6 +20,7 @@ import { readXlsx, excelSerialToIso } from '../lib/xlsxReader.mjs';
 import { readSpreadsheet, extractRecords, planUpdate, applyUpdatePlan, normalizeDateValue } from '../lib/importer.mjs';
 import { createAuthStore } from '../lib/auth.mjs';
 import { findDatesInFilename, planCertificateBatch, applyCalibration } from '../lib/certificateBulk.mjs';
+import { legacyRedirectTarget } from '../lib/domainRedirect.mjs';
 
 const raw = fs.readFileSync(new URL('../data/raw_calibration.csv', import.meta.url), 'utf8');
 const parsed = parseCalibrationSpreadsheet(raw);
@@ -279,4 +280,12 @@ assert.equal(authStore.verifyToken(token), null, 'password change must end old s
 assert.equal(createAuthStore(authDir).hasUsers(), true, 'accounts persist on disk');
 fs.rmSync(authDir, { recursive: true, force: true });
 
-console.log('ALL UNIT CHECKS PASSED: 293 items, condition, tags, validity progress bar, QR/Barcode SVG, anomalies, CSV round-trip, Excel update import, bulk certificates, login.');
+// Legacy domain redirect keeps path and query
+assert.equal(legacyRedirectTarget('equipment.vector-intertek.web.id', '/m?code=ABC%20123&x=1'),
+  'https://petro-equipment.vectorsync.web.id/m?code=ABC%20123&x=1');
+assert.equal(legacyRedirectTarget('Equipment.Vector-Intertek.web.id:443', '/'), 'https://petro-equipment.vectorsync.web.id/');
+assert.equal(legacyRedirectTarget('petro-equipment.vectorsync.web.id', '/m'), null);
+assert.equal(legacyRedirectTarget('localhost:3456', '/'), null);
+assert.equal(legacyRedirectTarget(undefined, '/'), null);
+
+console.log('ALL UNIT CHECKS PASSED: 293 items, condition, tags, validity progress bar, QR/Barcode SVG, anomalies, CSV round-trip, Excel update import, bulk certificates, login, domain redirect.');
