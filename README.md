@@ -29,7 +29,8 @@ npm test   # unit checks
 - Build menggunakan `Dockerfile` di root repository; container listen di port `3000`.
 - Health check: `GET /health`.
 - Pasang volume persisten Dokploy ke `/app/data` agar database kalibrasi dan upload foto/sertifikat/PM bertahan saat redeploy.
-- Set domain `equipment.vector-intertek.web.id` pada service dengan target port `3000` dan HTTPS.
+- Domain produksi: `petro-equipment.vectorsync.web.id` (target port `3000`, HTTPS Let's Encrypt).
+- Domain lama `equipment.vector-intertek.web.id` tetap terpasang di service dan diarahkan permanen (301) ke domain baru lewat Redirect Dokploy; path dan query ikut (`^https?://equipment\.vector-intertek\.web\.id/(.*)` → `https://petro-equipment.vectorsync.web.id/${1}`). Jangan hapus domain lama selama stiker/bookmark lama masih dipakai.
 
 ## Variabel Environment
 - `PORT` (default `3456`, di Docker `3000`)
