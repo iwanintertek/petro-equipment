@@ -23,6 +23,7 @@ import {
 } from './lib/importer.mjs';
 import { planCertificateBatch, applyCalibration } from './lib/certificateBulk.mjs';
 import { legacyRedirectTarget } from './lib/domainRedirect.mjs';
+import { createHubApi } from './lib/hubApi.mjs';
 import {
   createAuthStore,
   parseCookies,
@@ -47,6 +48,9 @@ if (!auth.hasUsers() && process.env.APP_USERNAME && process.env.APP_PASSWORD) {
   auth.createUser(process.env.APP_USERNAME, process.env.APP_PASSWORD);
   console.log(`Created login account "${process.env.APP_USERNAME}" from APP_USERNAME/APP_PASSWORD.`);
 }
+
+// Command Center connector (/hub-api/*): HMAC-signed, bypasses the login check below. Disabled unless HUB_KEY is set.
+const hubApi = createHubApi({ auth, ensureDb, dataDir });
 
 // Reachable without logging in. Versioned /v/<ver>/ assets (CSS/JS, no data) are public too.
 const PUBLIC_PATHS = new Set([
@@ -336,6 +340,10 @@ const server = http.createServer(async (req, res) => {
   const pathname = versioned ? urlObj.pathname.replace(/^\/v\/[\w-]+/, '') : urlObj.pathname;
   const assetCache = versioned ? 'public, max-age=31536000, immutable' : 'no-cache';
 
+  if (urlObj.pathname === '/hub-api' || urlObj.pathname.startsWith('/hub-api/')) {
+    return hubApi.handle(req, res, urlObj);
+  }
+
   try {
     let currentUser = null;
     if (!versioned && !PUBLIC_PATHS.has(pathname)) {
@@ -380,6 +388,7 @@ const server = http.createServer(async (req, res) => {
         }
       }
       auth.clearFails(ip);
+      auth.recordLogin(user);
       const { token, maxAge } = auth.issueToken(user);
       res.setHeader('Set-Cookie', sessionCookie(token, maxAge, isHttps(req)));
       return sendJson(res, 200, { ok: true, username: user.username, next: safeNext(body.next) });
